@@ -1,0 +1,32 @@
+# 构建产物
+target/
+*.class
+out/
+
+# 日志与临时文件
+*.log
+*.tmp
+*~
+
+# 本地环境与密钥（.env.example 是模板，需要入库；真实 .env 绝不提交）
+.env
+.env.local
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# Python
+__pycache__/
+*.pyc
+
+# 学习文档的生成中间件：HTML 与 md 成品已入库，模板/脚本只在本地重建时用
+docs/.build/
+
+# 工作区工具目录
+.workbuddy/
+
+# 系统文件
+.DS_Store
+Thumbs.db

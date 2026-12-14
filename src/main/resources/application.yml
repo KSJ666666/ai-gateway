@@ -1,0 +1,108 @@
+server:
+  port: ${SERVER_PORT:8090}
+  tomcat:
+    # Tomcat 线程只负责"接请求、交给中继线程池、写回响应"，真正的上游调用不占用它
+    threads:
+      max: 200
+    accept-count: 100
+
+spring:
+  application:
+    name: ai-gateway
+  data:
+    redis:
+      host: ${REDIS_HOST:127.0.0.1}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+  datasource:
+    url: ${DB_URL:jdbc:mysql://127.0.0.1:3306/ai_gateway?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai}
+    username: ${DB_USER:root}
+    password: ${DB_PASSWORD:kong622.}
+    hikari:
+      maximum-pool-size: 10
+      connection-timeout: 5000
+  sql:
+    init:
+      # 启动时执行 schema.sql（CREATE TABLE IF NOT EXISTS，可重复执行）
+      mode: always
+
+management:
+  endpoints:
+    web:
+      exposure:
+        # prometheus 端点暴露网关自定义指标：gateway_requests_total / gateway_first_token_seconds / gateway_usage_dropped_total
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: never
+
+gateway:
+  # 管理接口口令（签发 Key、查询用量）。生产环境必须通过环境变量覆盖。
+  admin-token: ${GATEWAY_ADMIN_TOKEN:admin-change-me}
+  key-prefix: aigw
+
+  # 预置的调用方 Key。启动时只把 SHA-256 摘要和元数据写入 Redis，明文不落库。
+  api-keys:
+    - name: customer-service
+      key: ${GATEWAY_KEY_CUSTOMER_SERVICE:sk-local-customer-service-0001}
+      qps: 10
+    - name: demo
+      key: ${GATEWAY_KEY_DEMO:sk-local-demo-0002}
+      qps: 10
+
+  # 供应商连接信息。baseUrl 是 OpenAI 兼容根地址，网关在其后拼接 /chat/completions
+  providers:
+    - id: deepseek
+      base-url: https://api.deepseek.com/v1
+      api-key: ${DEEPSEEK_API_KEY:}
+    - id: dashscope
+      base-url: https://dashscope.aliyuncs.com/compatible-mode/v1
+      api-key: ${DASHSCOPE_API_KEY:}
+    - id: mock
+      base-url: ${MOCK_BASE_URL:http://127.0.0.1:8091/v1}
+      api-key: mock-key
+
+  # 虚拟模型名 → 按顺序尝试的候选列表
+  routes:
+    - virtual-model: general
+      candidates:
+        - provider: deepseek
+          model: deepseek-chat
+        - provider: dashscope
+          model: qwen-plus
+    # 与项目一客服中枢的 LLM_MODEL 同名，接入时只需改 LLM_BASE_URL 和 LLM_API_KEY
+    - virtual-model: qwen-plus
+      candidates:
+        - provider: dashscope
+          model: qwen-plus
+        - provider: deepseek
+          model: deepseek-chat
+    - virtual-model: mock-chat
+      candidates:
+        - provider: mock
+          model: mock-chat
+
+  timeouts:
+    connect-ms: 3000        # TCP 连接上限
+    first-token-ms: 30000   # 发出请求到第一个数据块的上限；超过则切换下一供应商
+    idle-ms: 60000          # 流式响应中两个数据块之间的最大间隔
+    total-ms: 60000         # 非流式请求等待完整响应的上限
+    emitter-ms: 600000      # 单个流式连接的总存活上限
+  heartbeat-ms: 15000       # 流式响应中，距上次向调用方写出数据超过该时长则发送 SSE 注释行保活
+
+  circuit-breaker:
+    sliding-window-size: 10
+    min-calls: 5
+    failure-rate-threshold: 50
+    wait-in-open-ms: 10000
+    permitted-in-half-open: 3
+
+  usage:
+    persist: ${USAGE_PERSIST:true}
+    force-stream-usage: true
+    flush-interval-ms: 500
+    batch-size: 200
+    queue-size: 10000
+
+  pools:
+    relay-threads: 200

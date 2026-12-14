@@ -1,0 +1,103 @@
+# 一条命令拉起完整环境：网关 + Redis + MySQL + 模拟上游
+#   docker compose up -d                      # 网关在 http://127.0.0.1:8090（生产配置，MySQL 落库）
+#   docker compose --profile smoke up -d      # 额外启动 8092 端口的验证实例（smoke 配置档）
+#   python scripts/verify_gateway.py --base-url http://127.0.0.1:8092 --mock-url http://127.0.0.1:8091/v1
+#
+# Redis 映射到宿主机 16379，与集成测试的默认端口一致：docker compose up -d redis 之后即可 mvn test。
+
+services:
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "16379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  mysql:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-root}
+      MYSQL_DATABASE: ai_gateway
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./src/main/resources/schema.sql:/docker-entrypoint-initdb.d/001-schema.sql:ro
+    # 想用客户端查看数据时取消注释
+    # ports:
+    #   - "13306:3306"
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  mock:
+    image: python:3.12-alpine
+    working_dir: /app
+    command: ["python", "mock_provider.py", "--host", "0.0.0.0", "--port", "8091"]
+    volumes:
+      - ./mock-provider:/app:ro
+    ports:
+      - "8091:8091"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8091/healthz', timeout=2)"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  gateway:
+    build: .
+    image: ai-gateway:0.1.0
+    environment:
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      DB_URL: "jdbc:mysql://mysql:3306/ai_gateway?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai"
+      DB_USER: root
+      DB_PASSWORD: ${DB_PASSWORD:-root}
+      MOCK_BASE_URL: http://mock:8091/v1
+      GATEWAY_ADMIN_TOKEN: ${GATEWAY_ADMIN_TOKEN:-admin-change-me}
+      GATEWAY_KEY_CUSTOMER_SERVICE: ${GATEWAY_KEY_CUSTOMER_SERVICE:-sk-local-customer-service-0001}
+      GATEWAY_KEY_DEMO: ${GATEWAY_KEY_DEMO:-sk-local-demo-0002}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      DASHSCOPE_API_KEY: ${DASHSCOPE_API_KEY:-}
+    ports:
+      - "8090:8090"
+    depends_on:
+      redis:
+        condition: service_healthy
+      mysql:
+        condition: service_healthy
+      mock:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8090; printf \"GET /actuator/health HTTP/1.0\\r\\n\\r\\n\" >&3; grep -q UP <&3'"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  # 验证实例：同一镜像，换用 smoke 配置档，用量仍然写入 MySQL
+  gateway-smoke:
+    profiles: ["smoke"]
+    image: ai-gateway:0.1.0
+    environment:
+      SPRING_PROFILES_ACTIVE: smoke
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      DB_URL: "jdbc:mysql://mysql:3306/ai_gateway?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai"
+      DB_USER: root
+      DB_PASSWORD: ${DB_PASSWORD:-root}
+      MOCK_BASE_URL: http://mock:8091/v1
+      GATEWAY_ADMIN_TOKEN: ${GATEWAY_ADMIN_TOKEN:-admin-change-me}
+      USAGE_PERSIST: "true"
+    ports:
+      - "8092:8090"
+    depends_on:
+      gateway:
+        condition: service_healthy
+
+volumes:
+  mysql-data:

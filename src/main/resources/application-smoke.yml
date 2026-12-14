@@ -1,0 +1,144 @@
+# 验证用配置档：配合 scripts/verify_gateway.py 使用。
+#   本地：java -jar ai-gateway.jar --spring.profiles.active=lite,smoke   （不需要 MySQL）
+#   容器：docker compose --profile smoke up                            （带 MySQL，验证落库）
+#
+# 列表类属性（providers / routes / api-keys）在不同配置来源之间不会按下标合并，而是整体替换，
+# 所以这里给出一份完整的路由表，而不是只写"增量"。
+#
+# 熔断器按供应商 id 计数，min-calls=3 时连续 3 次失败就会打开。为了让故障场景互不干扰，
+# 同一个模拟上游地址注册成多个 id，每个"会产生失败的场景"独占一个：
+#   mock            只承担成功路径
+#   mock-slowfirst  首字超时的首选候选
+#   mock-429 / mock-500   429 / 500 的首选候选
+#   mock-flaky      4xx 透传（不计入熔断）、流式中断、调用方断开
+#   mock-cb         专门用来验证熔断打开后不再触达上游
+#   refused         本机 1 端口，连接被拒绝
+gateway:
+  admin-token: ${GATEWAY_ADMIN_TOKEN:admin-change-me}
+  key-prefix: aigw
+
+  api-keys:
+    - name: tester
+      key: sk-test-0001
+      qps: 5
+    - name: wide
+      key: sk-test-0002
+      qps: 1000
+    # 验收示例：限 10 QPS 时 50 并发突发的 200 数不超过 11
+    - name: tester10
+      key: sk-test-0003
+      qps: 10
+    # 100 次请求的 Token 对账与延迟测量专用，避免和其他用例的记录混在一起
+    - name: bench
+      key: sk-test-0004
+      qps: 1000
+
+  providers:
+    - id: mock
+      base-url: ${MOCK_BASE_URL:http://127.0.0.1:8091/v1}
+      api-key: mock-key
+    - id: mock-slowfirst
+      base-url: ${MOCK_BASE_URL:http://127.0.0.1:8091/v1}
+      api-key: mock-key
+    - id: mock-429
+      base-url: ${MOCK_BASE_URL:http://127.0.0.1:8091/v1}
+      api-key: mock-key
+    - id: mock-500
+      base-url: ${MOCK_BASE_URL:http://127.0.0.1:8091/v1}
+      api-key: mock-key
+    - id: mock-flaky
+      base-url: ${MOCK_BASE_URL:http://127.0.0.1:8091/v1}
+      api-key: mock-key
+    - id: mock-cb
+      base-url: ${MOCK_BASE_URL:http://127.0.0.1:8091/v1}
+      api-key: mock-key
+    - id: refused
+      base-url: http://127.0.0.1:1/v1
+      api-key: x
+
+  routes:
+    - virtual-model: ok
+      candidates:
+        - provider: mock
+          model: ok
+    - virtual-model: failover
+      candidates:
+        - provider: refused
+          model: ok
+        - provider: mock
+          model: ok
+    - virtual-model: ft-timeout
+      candidates:
+        - provider: mock-slowfirst
+          model: slowfirst
+        - provider: mock
+          model: ok
+    - virtual-model: err429-first
+      candidates:
+        - provider: mock-429
+          model: err429
+        - provider: mock
+          model: ok
+    - virtual-model: err500-first
+      candidates:
+        - provider: mock-500
+          model: err500
+        - provider: mock
+          model: ok
+    - virtual-model: badreq-first
+      candidates:
+        - provider: mock-flaky
+          model: badreq
+        - provider: mock
+          model: ok
+    - virtual-model: all-down
+      candidates:
+        - provider: refused
+          model: ok
+    - virtual-model: slowchunks
+      candidates:
+        - provider: mock-flaky
+          model: slowchunks
+    - virtual-model: midfail
+      candidates:
+        - provider: mock-flaky
+          model: midfail
+    - virtual-model: cb-slow
+      candidates:
+        - provider: mock-cb
+          model: slowfirst
+    # 向量化：model 透传到模拟上游（上游只认 ok / embed-ok）
+    - virtual-model: embed-ok
+      candidates:
+        - provider: mock
+          model: embed-ok
+    # 首选供应商返回 200 + 首帧 error 对象：网关应在提交响应前切换到第二候选
+    - virtual-model: errframe-first
+      candidates:
+        - provider: mock-flaky
+          model: errframe
+        - provider: mock
+          model: ok
+
+  # 比生产值短得多的超时，验证脚本才能在几秒内观察到位
+  timeouts:
+    connect-ms: 1000
+    first-token-ms: 1500
+    idle-ms: 2000
+    total-ms: 3000
+    emitter-ms: 10000
+  heartbeat-ms: 300
+
+  circuit-breaker:
+    sliding-window-size: 10
+    min-calls: 3
+    failure-rate-threshold: 50
+    wait-in-open-ms: 60000
+    permitted-in-half-open: 3
+
+  usage:
+    persist: ${USAGE_PERSIST:false}
+    force-stream-usage: true
+    flush-interval-ms: 200
+    batch-size: 200
+    queue-size: 10000

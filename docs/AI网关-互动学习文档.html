@@ -1,0 +1,1428 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI 网关 ai-gateway · 互动式代码学习文档</title>
+<style>
+/* =========================================================
+   互动式学习文档 · 标准 UI 主题（与 SEVA 代码阅读指南一致）
+   用法：整段内嵌到文档 <style> 中，禁止改配色/布局。
+   设计令牌：--paper:#f6f7f4 纸感米白背景；--accent:#0e7c5b 绿主色；
+   左侧 264px 目录 sidebar；右侧 330px 悬停解释面板；圆角 12~14px。
+   ========================================================= */
+:root{
+  --ink:#1c2126; --ink-2:#3c464f; --muted:#6b7680; --faint:#9aa3ab;
+  --paper:#f6f7f4; --card:#ffffff; --line:#e3e6e1; --line-2:#d4d9d2;
+  --accent:#0e7c5b; --accent-soft:#e2f1ea; --accent-ink:#0a5c44;
+  --evo:#0e9f6e; --evo-soft:#e3f4ec;      /* 进化 · 绿 */
+  --struc:#2563eb; --struc-soft:#e7eefc;  /* 结构 · 蓝 */
+  --plm:#7c3aed; --plm-soft:#f0e9fd;      /* 语言模型 · 紫 */
+  --stat:#d97706; --stat-soft:#fdf1df;    /* 统计 · 橙 */
+  --warn:#b45309; --warn-soft:#fdf3e3;
+  --danger:#b91c1c; --danger-soft:#fdeaea;
+  --code-bg:#0f1419; --code-ink:#e6e9ec;
+  --radius:10px;
+  --mono:"JetBrains Mono","Cascadia Code",Consolas,"Courier New",monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:var(--sans);color:var(--ink);background:var(--paper);line-height:1.75;font-size:16px}
+::selection{background:#bde3d4}
+
+/* ===== 阅读进度条 ===== */
+#progress{position:fixed;top:0;left:0;height:3px;width:0;background:linear-gradient(90deg,#0e9f6e,#2563eb);z-index:999}
+
+/* ===== 布局 ===== */
+.layout{display:grid;grid-template-columns:264px minmax(0,1fr)}
+.sidebar{position:fixed;top:0;left:0;bottom:0;width:264px;background:var(--card);border-right:1px solid var(--line);overflow-y:auto;padding:22px 14px 40px;z-index:50}
+.sidebar .logo{display:flex;align-items:center;gap:10px;padding:0 10px 16px;border-bottom:1px solid var(--line);margin-bottom:14px}
+.logo-mark{width:34px;height:34px;border-radius:9px;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;letter-spacing:.5px}
+.logo-title{font-size:14.5px;font-weight:700;color:var(--ink);line-height:1.35}
+.logo-sub{font-size:11.5px;color:var(--muted)}
+.toc{list-style:none}
+.toc li{margin:1px 0}
+.toc a{display:flex;gap:8px;align-items:baseline;padding:6.5px 10px;border-radius:7px;color:var(--ink-2);text-decoration:none;font-size:13.5px;line-height:1.45;border-left:2px solid transparent}
+.toc a:hover{background:var(--paper)}
+.toc a.active{background:var(--accent-soft);color:var(--accent-ink);border-left-color:var(--accent);font-weight:600}
+.toc .num{font-family:var(--mono);font-size:11px;color:var(--faint);flex:none}
+.toc a.active .num{color:var(--accent)}
+.toc .ch-sub{margin-left:26px;font-size:12.5px;color:var(--muted)}
+.toc-head{font-size:11px;letter-spacing:1.5px;color:var(--faint);font-weight:700;padding:14px 10px 4px}
+
+.main{grid-column:2;max-width:920px;padding:0 48px 120px;margin:0 auto;min-width:0}
+article{width:100%}
+
+/* ===== 封面 ===== */
+.hero{padding:64px 0 40px;border-bottom:1px solid var(--line);margin-bottom:8px}
+.hero .kicker{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;letter-spacing:1.2px;color:var(--accent);background:var(--accent-soft);padding:5px 12px;border-radius:99px;margin-bottom:22px}
+.hero h1{font-size:34px;line-height:1.3;font-weight:800;letter-spacing:-.5px;margin-bottom:14px}
+.hero h1 .grad{background:linear-gradient(90deg,#0e7c5b,#2563eb);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero .lead{font-size:16.5px;color:var(--ink-2);max-width:640px}
+.hero-meta{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
+.chip{font-size:12.5px;color:var(--ink-2);background:var(--card);border:1px solid var(--line-2);padding:6px 12px;border-radius:99px;display:inline-flex;align-items:center;gap:6px}
+.chip b{color:var(--accent)}
+
+/* ===== 路线卡片 ===== */
+.routes{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:28px 0 10px}
+.route{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px 18px 16px;transition:transform .15s ease,box-shadow .15s ease}
+.route:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(28,33,38,.07)}
+.route .r-time{font-family:var(--mono);font-size:12px;font-weight:700;color:var(--accent)}
+.route h3{font-size:15.5px;margin:6px 0 6px}
+.route p{font-size:13px;color:var(--muted);line-height:1.6}
+.route .r-tag{display:inline-block;margin-top:8px;font-size:11.5px;padding:2px 8px;border-radius:99px;background:var(--accent-soft);color:var(--accent-ink);font-weight:600}
+
+/* ===== 章节 ===== */
+section.chapter{padding:44px 0 12px;border-bottom:1px solid var(--line)}
+.chapter-head{display:flex;gap:18px;align-items:flex-start;margin-bottom:18px}
+.chapter-no{flex:none;width:52px;height:52px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;font-family:var(--mono);color:#fff}
+.ch-no-1{background:#0e7c5b}.ch-no-2{background:#2563eb}.ch-no-3{background:#7c3aed}.ch-no-4{background:#0e7c5b}.ch-no-5{background:#2563eb}.ch-no-6{background:#d97706}.ch-no-7{background:#0e7c5b}.ch-no-8{background:#b91c1c}.ch-no-9{background:#7c3aed}.ch-no-10{background:#1c2126}
+.chapter-head h2{font-size:25px;font-weight:800;letter-spacing:-.3px;line-height:1.35;padding-top:4px}
+.chapter-head .guide{font-size:13.5px;color:var(--muted);margin-top:4px}
+h3.block{font-size:19px;font-weight:700;margin:34px 0 12px;padding-left:12px;border-left:4px solid var(--accent);line-height:1.4}
+h4{font-size:16px;font-weight:700;margin:22px 0 8px}
+p{margin:10px 0;color:var(--ink-2)}
+strong{color:var(--ink)}
+em{font-style:normal;color:var(--accent-ink);font-weight:600}
+ul,ol{margin:10px 0 10px 22px;color:var(--ink-2)}
+li{margin:5px 0}
+code.inline{font-family:var(--mono);font-size:.86em;background:#edf0ec;border:1px solid var(--line);border-radius:5px;padding:1px 6px;color:#33415c}
+a{color:var(--accent)}
+
+/* ===== 提示框 ===== */
+.callout{border-radius:var(--radius);padding:14px 16px 14px 46px;margin:18px 0;position:relative;font-size:14.5px;line-height:1.7}
+.callout::before{position:absolute;left:15px;top:15px;font-size:17px}
+.callout .co-title{font-weight:700;font-size:13.5px;margin-bottom:3px}
+.co-analogy{background:var(--accent-soft);color:#0a4a38}
+.co-analogy::before{content:"💡"}
+.co-pitfall{background:var(--warn-soft);color:#7a4a06}
+.co-pitfall::before{content:"⚠️"}
+.co-find{background:var(--struc-soft);color:#1e3f8f}
+.co-find::before{content:"🔍"}
+.co-takeaway{background:var(--plm-soft);color:#4c1d95}
+.co-takeaway::before{content:"🎯"}
+.co-note{background:#eef0f2;color:#333c45}
+.co-note::before{content:"📌"}
+
+/* ===== 图片/图解 ===== */
+.figure{margin:24px 0;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px 18px 10px}
+.figure svg{width:100%;height:auto;display:block}
+.fig-cap{font-size:12.5px;color:var(--muted);text-align:center;padding:10px 6px 4px;line-height:1.6}
+.fig-cap b{color:var(--ink-2)}
+.fig-label{font-size:12px;font-weight:700;letter-spacing:1px;color:var(--faint);text-align:center;margin-bottom:8px}
+
+/* ===== 代码块 ===== */
+.codewrap{position:relative;margin:18px 0;border-radius:var(--radius);overflow:hidden;border:1px solid #1c232b;background:var(--code-bg)}
+.codewrap .code-head{display:flex;align-items:center;gap:8px;background:#131a21;padding:7px 14px;border-bottom:1px solid #22303c;font-family:var(--mono);font-size:12px;color:#8fa1b3}
+.codewrap .code-head .dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+.codewrap .code-head .fname{flex:1}
+pre.code{padding:14px 16px;overflow-x:auto;font-family:var(--mono);font-size:13px;line-height:1.65;color:var(--code-ink);tab-size:4}
+pre.code .ln{display:inline-block;width:2.2em;color:#4d5d6d;user-select:none}
+pre.code .cm{color:#5c7a6a;font-style:italic}
+pre.code .kw{color:#c792ea}
+pre.code .st{color:#a5d6a7}
+pre.code .nu{color:#f78c6c}
+pre.code .fn{color:#82aaff}
+pre.code .cl{color:#ffcb6b}
+pre.code .dc{color:#89ddff}
+pre.code .op{color:#89ddff}
+/* ===== 代码行悬停解释（新增） ===== */
+pre.code .cline{display:block;width:max-content;min-width:100%;box-sizing:border-box;border-left:3px solid transparent;padding-left:5px;cursor:pointer;transition:background .12s,border-color .12s}
+pre.code .cline:hover{background:rgba(56,139,253,.16);border-left-color:#58a6ff;box-shadow:inset 0 0 0 1px rgba(56,139,253,.22)}
+pre.code .cline:hover .ln{color:#58a6ff}
+pre.code .cline.active{background:rgba(56,139,253,.22);border-left-color:#58a6ff}
+#line-hint{position:fixed;right:14px;top:50%;transform:translateY(-50%);width:330px;max-height:64vh;overflow-y:auto;background:#161d26;border:1px solid #2a3644;border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.35);z-index:999;font-size:13px;color:#c9d2da;transition:opacity .18s,transform .18s,visibility .18s;visibility:visible}
+#line-hint.hidden{opacity:0;visibility:hidden;transform:translateY(-50%) translateX(24px);pointer-events:none}
+#line-hint .lh-head{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 14px;border-bottom:1px solid #22303c;font-family:var(--mono);font-size:11.5px;color:#8fa1b3}
+#line-hint .lh-file{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#line-hint .lh-line{background:#22303c;color:#89ddff;padding:2px 9px;border-radius:20px;white-space:nowrap}
+#line-hint .lh-code{padding:10px 14px;color:#e3ecf4;border-bottom:1px dashed #22303c;font-size:12.5px;line-height:1.55;word-break:break-all;font-family:var(--mono)}
+#line-hint .lh-explain{padding:12px 14px;color:#c9d2da;line-height:1.75;font-family:"PingFang SC","Microsoft YaHei",sans-serif;font-size:13.5px}
+#line-hint .lh-explain b{color:#ffcb6b}
+#line-hint .lh-tip{color:#6b7b8a;font-style:italic;font-size:12.5px}
+@media (max-width:1180px){#line-hint{display:none}}
+
+/* ===== 表格 ===== */
+.tbl-wrap{margin:18px 0;overflow-x:auto;border:1px solid var(--line);border-radius:var(--radius);background:var(--card)}
+table.doc{width:100%;border-collapse:collapse;font-size:13.5px}
+table.doc th{background:#f0f2ee;text-align:left;padding:9px 12px;font-weight:700;color:var(--ink);border-bottom:1px solid var(--line-2);white-space:nowrap}
+table.doc td{padding:8px 12px;border-bottom:1px solid var(--line);color:var(--ink-2);vertical-align:top}
+table.doc tr:last-child td{border-bottom:none}
+table.doc tr:hover td{background:#fafbf9}
+table.doc .hl-row td{background:var(--accent-soft);font-weight:600;color:var(--accent-ink)}
+.num-r{font-family:var(--mono);font-size:12.5px;text-align:right;white-space:nowrap}
+.good{color:var(--accent);font-weight:700}
+.bad{color:var(--danger);font-weight:700}
+
+/* ===== 折叠深入 ===== */
+details.deep{margin:14px 0;border:1px solid var(--line);border-radius:var(--radius);background:var(--card)}
+details.deep summary{cursor:pointer;padding:12px 16px;font-weight:700;font-size:14.5px;color:var(--ink);list-style:none;display:flex;align-items:center;gap:8px}
+details.deep summary::before{content:"▸";color:var(--accent);transition:transform .15s}
+details.deep[open] summary::before{transform:rotate(90deg)}
+details.deep .deep-body{padding:2px 16px 14px;border-top:1px dashed var(--line);font-size:14px}
+details.deep .deep-body p{margin:8px 0}
+
+/* ===== 测验 ===== */
+.quiz{margin:20px 0}
+.q-item{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px;margin:14px 0}
+.q-item .q-text{font-weight:700;font-size:15px;margin-bottom:12px}
+.q-item .q-text .q-no{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:7px;background:var(--accent);color:#fff;font-size:13px;margin-right:10px;font-family:var(--mono)}
+.q-opt{display:block;width:100%;text-align:left;background:var(--paper);border:1px solid var(--line-2);border-radius:8px;padding:9px 14px;margin:6px 0;font-size:14px;color:var(--ink-2);cursor:pointer;font-family:var(--sans);transition:border-color .12s,background .12s}
+.q-opt:hover{border-color:var(--accent)}
+.q-opt.correct{background:var(--evo-soft);border-color:var(--evo);color:var(--accent-ink);font-weight:600}
+.q-opt.wrong{background:var(--danger-soft);border-color:var(--danger);color:var(--danger)}
+.q-opt:disabled{cursor:default}
+.q-feedback{display:none;margin-top:10px;font-size:13.5px;padding:10px 14px;border-radius:8px;background:var(--paper);border:1px dashed var(--line-2);color:var(--ink-2)}
+.q-feedback.show{display:block}
+
+/* ===== 词汇表 ===== */
+.gloss{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);margin:10px 0;overflow:hidden}
+.gloss summary{cursor:pointer;padding:11px 18px;font-size:14px;font-weight:600;list-style:none;display:flex;justify-content:space-between;align-items:center}
+.gloss summary::after{content:"+";font-family:var(--mono);color:var(--faint);font-size:16px}
+.gloss[open] summary::after{content:"–"}
+.gloss .gloss-body{padding:0 18px 14px;font-size:13.5px;color:var(--ink-2);border-top:1px dashed var(--line);padding-top:10px}
+.gloss .gloss-body b{color:var(--accent-ink)}
+
+/* ===== 小结 ===== */
+.section-summary{background:linear-gradient(180deg,#fbfcfa,#f2f6f3);border:1px solid var(--line-2);border-radius:var(--radius);padding:16px 20px;margin:26px 0 8px}
+.section-summary h4{font-size:14px;color:var(--accent-ink);margin-bottom:8px;letter-spacing:.5px}
+.section-summary ul{margin:0 0 0 20px}
+.section-summary li{font-size:14px;margin:4px 0}
+
+footer{border-top:1px solid var(--line);margin-top:50px;padding:28px 0 10px;color:var(--faint);font-size:12.5px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.totop{position:fixed;right:26px;bottom:26px;width:42px;height:42px;border-radius:12px;background:var(--card);border:1px solid var(--line-2);color:var(--accent);font-size:18px;cursor:pointer;box-shadow:0 4px 14px rgba(28,33,38,.10);display:none;align-items:center;justify-content:center;z-index:60}
+.totop.show{display:flex}
+
+@media (max-width:960px){
+  .sidebar{display:none}
+  .layout{grid-template-columns:1fr}
+  .main{grid-column:1;padding:0 20px 100px}
+  .routes{grid-template-columns:1fr}
+  .hero h1{font-size:27px}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *{transition:none!important}
+}
+</style>
+</head>
+<body>
+<div id="progress"></div>
+
+<div class="layout">
+<nav class="sidebar">
+  <div class="logo">
+    <div class="logo-mark">GW</div>
+    <div>
+      <div class="logo-title">AI 网关 ai-gateway</div>
+      <div class="logo-sub">读代码 · 读设计 · 读取舍</div>
+    </div>
+  </div>
+  <div class="toc-head">目录</div>
+  <ul class="toc">
+    <li><a href="#start"><span class="num">00</span> 开始之前</a></li>
+    <li><a href="#ch1"><span class="num">01</span> 它在做什么</a></li>
+    <li><a href="#ch2"><span class="num">02</span> 目录地图与请求旅程</a></li>
+    <li><a href="#ch3"><span class="num">03</span> 非流式：读通一条请求</a></li>
+    <li><a href="#ch4"><span class="num">04</span> 流式：提交的分水岭</a></li>
+    <li><a href="#ch5"><span class="num">05</span> 超时、看门狗与断开</a></li>
+    <li><a href="#ch6"><span class="num">06</span> 故障转移与熔断</a></li>
+    <li><a href="#ch7"><span class="num">07</span> 鉴权、Key 与限流</a></li>
+    <li><a href="#ch8"><span class="num">08</span> 用量与可观测性</a></li>
+    <li><a href="#ch9"><span class="num">09</span> 向量化接口</a></li>
+    <li><a href="#ch10"><span class="num">10</span> 三个框架层易错点</a></li>
+    <li><a href="#ch11"><span class="num">11</span> 怎么验证</a></li>
+    <li><a href="#ch12"><span class="num">12</span> 面试题与参考回答</a></li>
+    <li><a href="#glossary"><span class="num">附</span> 词汇表</a></li>
+  </ul>
+</nav>
+
+<main class="main">
+<article>
+
+<!-- ============ 封面 ============ -->
+<header class="hero" id="start">
+  <span class="kicker">📖 互动式学习文档 · 面向零基础</span>
+  <h1>一条 HTTP 请求，<span class="grad">读进一套流式代理</span><br>ai-gateway 源码拆解</h1>
+  <p class="lead">这个项目是一个 OpenAI 兼容的「大模型统一入口」：调用方只改 <code class="inline">base_url</code>，就获得鉴权、限流、多供应商路由、故障转移和用量统计。本文档从"它在做什么"讲到每一行关键代码、每个取舍背后的理由，最后给出紧扣这份代码的面试题。</p>
+  <div class="hero-meta">
+    <span class="chip">☕ Java 21 / Spring Boot 3.5</span>
+    <span class="chip">🧩 <b>45</b> 个主代码类 · 约 <b>3750</b> 行</span>
+    <span class="chip">✅ <b>25</b> 个自动化测试</span>
+    <span class="chip">🔎 <b>24</b> 项端到端检查</span>
+    <span class="chip">⏱ 精读约 60 分钟</span>
+  </div>
+  <div class="routes">
+    <div class="route"><div class="r-time">15 MIN</div><h3>只想知道它干嘛</h3><p>读第 1、2 章 + 词汇表，建立"请求怎么走过网关"的整体图。</p><span class="r-tag">速览</span></div>
+    <div class="route"><div class="r-time">40 MIN</div><h3>准备面试</h3><p>第 3、4、6、7 章 + 第 12 章面试题，配合第 10 章的框架坑。</p><span class="r-tag">重点</span></div>
+    <div class="route"><div class="r-time">90 MIN</div><h3>从头到尾读代码</h3><p>按顺序读完，每个代码块都悬停看逐行解释，再跑一遍验证脚本。</p><span class="r-tag">完整</span></div>
+  </div>
+</header>
+
+<!-- ============ 第 1 章 ============ -->
+<section class="chapter" id="ch1">
+  <div class="chapter-head">
+    <div class="chapter-no ch-no-1">01</div>
+    <div><h2>它在做什么：把"直连厂商"换成"打总机"</h2>
+      <p class="guide">本章目标：不写代码也能说清这个网关的存在理由，以及它替调用方做了哪五件事。</p></div>
+  </div>
+
+  <div class="callout co-analogy"><div class="co-title">类比：公司前台总机</div>
+  <p>原来的客服系统自己有每个客户的号码（每家厂商的地址和 Key），谁要打给谁、打不通怎么办、这个月打了多少分钟，都得各业务自己管。换成总机以后，员工只记一个分机号（虚拟模型名），<em>总机负责认识你是谁、你一分钟能打几通、这通电话转给谁、对方占线就换一个、月底出账</em>。网关就是这层总机。</p></div>
+
+  <p>更准确地说：调用方发送的是 <strong>OpenAI 格式</strong>的请求，网关把它转发给某家同样兼容 OpenAI 协议的供应商，再把响应原样送回来。网关<strong>不生成内容</strong>、不解析 Prompt 语义，它只做 HTTP 层面的分派与治理。这也是为什么调用方"零改动"：只要把 SDK 的 <code class="inline">base_url</code> 指过来、把 Key 换成网关签发的，业务代码一行都不用动。</p>
+
+  <div class="figure">
+    <div class="fig-label">图 1-1 · 网关在系统中的位置与五项职责</div>
+    <svg viewBox="0 0 840 330" xmlns="http://www.w3.org/2000/svg" font-family="PingFang SC, Microsoft YaHei, sans-serif">
+      <defs><marker id="ar1" markerWidth="9" markerHeight="9" refX="7" refY="3.2" orient="auto"><path d="M0,0 L7,3.2 L0,6.4 z" fill="#6b7680"/></marker></defs>
+      <rect x="24" y="96" width="150" height="96" rx="10" fill="#e7eefc" stroke="#2563eb"/>
+      <text x="99" y="128" text-anchor="middle" font-size="13" font-weight="700" fill="#1e3f8f">调用方</text>
+      <text x="99" y="150" text-anchor="middle" font-size="11.5" fill="#3c464f">客服中枢 / OpenAI SDK</text>
+      <text x="99" y="170" text-anchor="middle" font-size="11.5" fill="#3c464f">Authorization: Bearer sk-…</text>
+
+      <rect x="228" y="42" width="286" height="250" rx="14" fill="#e3f4ec" stroke="#0e9f6e"/>
+      <text x="371" y="70" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0a5c44">AI 网关（本项目的服务）</text>
+      <rect x="248" y="84" width="246" height="30" rx="7" fill="#ffffff" stroke="#0e9f6e"/><text x="371" y="104" text-anchor="middle" font-size="11.5" fill="#1c2126">① 鉴权：Key 的 SHA-256 是否登记过</text>
+      <rect x="248" y="122" width="246" height="30" rx="7" fill="#ffffff" stroke="#0e9f6e"/><text x="371" y="142" text-anchor="middle" font-size="11.5" fill="#1c2126">② 限流：按 Key 的令牌桶（Redis+Lua）</text>
+      <rect x="248" y="160" width="246" height="30" rx="7" fill="#ffffff" stroke="#0e9f6e"/><text x="371" y="180" text-anchor="middle" font-size="11.5" fill="#1c2126">③ 路由：model → 候选供应商列表</text>
+      <rect x="248" y="198" width="246" height="30" rx="7" fill="#ffffff" stroke="#0e9f6e"/><text x="371" y="218" text-anchor="middle" font-size="11.5" fill="#1c2126">④ 转发：逐个候选、失败转移、熔断</text>
+      <rect x="248" y="236" width="246" height="30" rx="7" fill="#ffffff" stroke="#0e9f6e"/><text x="371" y="256" text-anchor="middle" font-size="11.5" fill="#1c2126">⑤ 记账：一行一条，异步落库</text>
+
+      <path d="M174,120 C200,120 208,96 226,96" stroke="#6b7680" stroke-width="1.4" fill="none" marker-end="url(#ar1)"/>
+      <path d="M226,168 C208,168 200,150 176,150" stroke="#6b7680" stroke-width="1.4" fill="none" marker-end="url(#ar1)"/>
+
+      <rect x="590" y="56" width="220" height="58" rx="9" fill="#ffffff" stroke="#d4d9d2"/>
+      <text x="700" y="80" text-anchor="middle" font-size="12.5" fill="#1c2126">DeepSeek</text>
+      <text x="700" y="99" text-anchor="middle" font-size="11" fill="#6b7680">优先候选</text>
+      <rect x="590" y="138" width="220" height="58" rx="9" fill="#ffffff" stroke="#d4d9d2"/>
+      <text x="700" y="162" text-anchor="middle" font-size="12.5" fill="#1c2126">通义千问（DashScope 兼容模式）</text>
+      <text x="700" y="181" text-anchor="middle" font-size="11" fill="#6b7680">备选候选</text>
+      <rect x="590" y="220" width="220" height="58" rx="9" fill="#ffffff" stroke="#d4d9d2"/>
+      <text x="700" y="244" text-anchor="middle" font-size="12.5" fill="#1c2126">任意 OpenAI 兼容服务</text>
+      <text x="700" y="263" text-anchor="middle" font-size="11" fill="#6b7680">只要改配置</text>
+
+      <path d="M514,110 C546,100 556,86 586,86" stroke="#6b7680" stroke-width="1.4" fill="none" marker-end="url(#ar1)"/>
+      <path d="M514,160 C540,160 558,166 586,166" stroke="#6b7680" stroke-width="1.4" fill="none" marker-end="url(#ar1)"/>
+      <path d="M514,210 C540,220 556,246 586,248" stroke="#6b7680" stroke-width="1.4" fill="none" stroke-dasharray="4 3" marker-end="url(#ar1)"/>
+
+      <rect x="248" y="304" width="108" height="24" rx="6" fill="#fdf1df" stroke="#d97706"/>
+      <text x="302" y="320" text-anchor="middle" font-size="10.5" fill="#7a4a06">Redis：Key 摘要 / 令牌桶</text>
+      <rect x="366" y="304" width="132" height="24" rx="6" fill="#fdf1df" stroke="#d97706"/>
+      <text x="432" y="320" text-anchor="middle" font-size="10.5" fill="#7a4a06">MySQL：api_key / usage_record</text>
+      <path d="M340,292 L340,300" stroke="#d97706" stroke-width="1.2" fill="none" marker-end="url(#ar1)"/>
+    </svg>
+    <div class="fig-cap">图注：调用方只看到网关；网关持有多家供应商的真实 Key，按 <b>虚拟模型名</b> 选候选、按顺序尝试，并把每次请求记成一行用量。</div>
+  </div>
+
+  <div class="tbl-wrap"><table class="doc">
+    <tr><th>职责</th><th>一次请求里发生什么</th><th>代码落点</th></tr>
+    <tr><td>鉴权</td><td>取 <code class="inline">Authorization: Bearer</code>，算 SHA-256，去 Redis 查这个摘要是否登记过、是否启用</td><td><code class="inline">ApiKeyAuthFilter</code> + <code class="inline">ApiKeyStore.find</code></td></tr>
+    <tr><td>限流</td><td>以 Key 名称为桶，扣一个令牌；桶空返回 429 和 <code class="inline">Retry-After</code></td><td><code class="inline">TokenBucketRateLimiter</code> + <code class="inline">token_bucket.lua</code></td></tr>
+    <tr><td>路由</td><td>请求里的 <code class="inline">model</code> 是虚拟名，映射成有序候选，如 <code class="inline">general → [deepseek/deepseek-chat, dashscope/qwen-plus]</code></td><td><code class="inline">ModelRouter</code></td></tr>
+    <tr><td>转发与容错</td><td>按候选顺序调上游；改写的只有 <code class="inline">model</code> 字段；首字前失败就换下一家，某家连续失败则熔断跳过</td><td><code class="inline">ChatGatewayService</code> / <code class="inline">StreamRelay</code> / <code class="inline">ProviderCircuitBreakers</code></td></tr>
+    <tr><td>用量</td><td>解析上游返回的 <code class="inline">usage</code>；拿不到就按字符估算并标记来源；内存队列 + 定时批量写库</td><td><code class="inline">UsageRecorder</code> / <code class="inline">UsageExtractor</code> / <code class="inline">JdbcUsageStore</code></td></tr>
+  </table></div>
+
+  <div class="callout co-find"><div class="co-title">先记住这句话</div>
+  <p><strong>网关的所有复杂度，都来自"它要在流式响应中间做判断"。</strong> 非流式只要等完整响应、失败换一家；流式一旦已经向调用方写出第一个字节，状态码就定死为 200，再想换供应商就晚了。第 4、5、6 章全部围绕这一条展开。</p></div>
+
+  <div class="section-summary"><h4>📌 第 1 章小结</h4><ul>
+    <li>网关 = OpenAI 兼容的总机：鉴权、限流、路由、转发与容错、记账。</li>
+    <li>"调用方零改动"来自保持 OpenAI 的请求/响应格式，只改 <code class="inline">base_url</code> 与 Key。</li>
+    <li>真正的难点不是转发，而是流式响应"已提交"之后不能再换供应商。</li>
+  </ul></div>
+</section>
+
+<!-- ============ 第 2 章 ============ -->
+<section class="chapter" id="ch2">
+  <div class="chapter-head">
+    <div class="chapter-no ch-no-2">02</div>
+    <div><h2>目录地图与一条请求的旅程</h2>
+      <p class="guide">本章目标：拿到任何一个类名，能说出它在哪个环节、和谁协作；理解两条线程是如何分工的。</p></div>
+  </div>
+
+  <p>主代码 45 个类按职责分包，没有为"未来可能要的扩展"预埋抽象，只有一个例外：用量存储抽了 <code class="inline">UsageStore</code> 接口，因为要同时支持"写 MySQL"和"只存内存"两种运行方式。</p>
+
+  <div class="tbl-wrap"><table class="doc">
+    <tr><th>包</th><th>类（数量）</th><th>职责一句话</th></tr>
+    <tr><td><code class="inline">api</code></td><td>ChatController、EmbeddingsController、ModelsController、UsageController、AdminApiKeyController、AdminCircuitBreakerController、GatewayAsyncResult、PolymorphicAsyncResultHandler</td><td>对外 HTTP 接口，以及"同一方法返回多种异步结果"的返回值分派</td></tr>
+    <tr><td><code class="inline">auth</code></td><td>ApiKeyAuthFilter、ApiKeyStore、ApiKeyRecord、AdminGuard</td><td>鉴权过滤器、Key 的存储与生命周期、管理口令校验</td></tr>
+    <tr><td><code class="inline">ratelimit</code></td><td>TokenBucketRateLimiter</td><td>执行 Lua 脚本，按 Key 扣令牌</td></tr>
+    <tr><td><code class="inline">routing</code></td><td>ModelRouter</td><td>虚拟模型名 → 有序候选</td></tr>
+    <tr><td><code class="inline">upstream</code></td><td>OpenAiCompatProvider、ProviderRegistry、UpstreamFailure、FailureKind</td><td>怎么调一家供应商、怎么描述一次失败</td></tr>
+    <tr><td><code class="inline">resilience</code></td><td>ProviderCircuitBreakers</td><td>每个供应商一个熔断器 + 管理接口需要的快照</td></tr>
+    <tr><td><code class="inline">chat</code></td><td>ChatRequestParser、ChatRequest、ChatGatewayService、StreamRelay、ProviderHeaderSseEmitter</td><td>解析与改写请求体；非流式与流式两条中继路径</td></tr>
+    <tr><td><code class="inline">embeddings</code></td><td>EmbeddingsRequest、EmbeddingsGatewayService</td><td>向量化接口，复用同一套鉴权/限流/路由/熔断</td></tr>
+    <tr><td><code class="inline">usage</code></td><td>Usage、UsageRecord、UsageExtractor、TokenEstimator、UsageRecorder、UsageStore、JdbcUsageStore、InMemoryUsageStore、UsageAggregate、UsageStoreConfig、GatewayMetrics</td><td>用量语义、异步落库、聚合查询、指标打点</td></tr>
+    <tr><td><code class="inline">error</code></td><td>GatewayException、ErrorBody、RequestIds、GlobalExceptionHandler</td><td>OpenAI 风格错误体与统一异常出口</td></tr>
+    <tr><td><code class="inline">config</code></td><td>GatewayProperties、GatewayInfrastructureConfig、MvcReturnValueConfig</td><td>全部可调参数、HttpClient/线程池/调度器、返回值处理器注册</td></tr>
+  </table></div>
+
+  <div class="figure">
+    <div class="fig-label">图 2-1 · 一次请求经过的线程与组件</div>
+    <svg viewBox="0 0 840 340" xmlns="http://www.w3.org/2000/svg" font-family="PingFang SC, Microsoft YaHei, sans-serif">
+      <defs><marker id="ar2" markerWidth="9" markerHeight="9" refX="7" refY="3.2" orient="auto"><path d="M0,0 L7,3.2 L0,6.4 z" fill="#6b7680"/></marker></defs>
+      <text x="120" y="24" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e3f8f">Tomcat 线程</text>
+      <text x="400" y="24" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0a5c44">relay-N 中继线程</text>
+      <text x="690" y="24" text-anchor="middle" font-size="12.5" font-weight="700" fill="#4c1d95">gateway-scheduler</text>
+      <line x1="120" y1="34" x2="120" y2="320" stroke="#c9d2da" stroke-dasharray="4 4"/>
+      <line x1="400" y1="34" x2="400" y2="320" stroke="#c9d2da" stroke-dasharray="4 4"/>
+      <line x1="690" y1="34" x2="690" y2="320" stroke="#c9d2da" stroke-dasharray="4 4"/>
+
+      <rect x="30" y="48" width="180" height="34" rx="7" fill="#e7eefc" stroke="#2563eb"/>
+      <text x="120" y="70" text-anchor="middle" font-size="11" fill="#1c2126">ApiKeyAuthFilter（鉴权+限流）</text>
+      <rect x="30" y="96" width="180" height="34" rx="7" fill="#e7eefc" stroke="#2563eb"/>
+      <text x="120" y="118" text-anchor="middle" font-size="11" fill="#1c2126">ChatController.chat()</text>
+      <rect x="30" y="200" width="180" height="34" rx="7" fill="#e7eefc" stroke="#2563eb"/>
+      <text x="120" y="222" text-anchor="middle" font-size="11" fill="#1c2126">返回 emitter / result 后释放</text>
+
+      <rect x="300" y="96" width="200" height="34" rx="7" fill="#e3f4ec" stroke="#0e9f6e"/>
+      <text x="400" y="118" text-anchor="middle" font-size="11" fill="#1c2126">候选循环：调上游 / 换下一家</text>
+      <rect x="300" y="144" width="200" height="34" rx="7" fill="#e3f4ec" stroke="#0e9f6e"/>
+      <text x="400" y="166" text-anchor="middle" font-size="11" fill="#1c2126">逐行读 SSE → emitter.send</text>
+      <rect x="300" y="240" width="200" height="34" rx="7" fill="#e3f4ec" stroke="#0e9f6e"/>
+      <text x="400" y="262" text-anchor="middle" font-size="11" fill="#1c2126">写用量记录进队列</text>
+
+      <rect x="600" y="144" width="180" height="34" rx="7" fill="#f0e9fd" stroke="#7c3aed"/>
+      <text x="690" y="166" text-anchor="middle" font-size="11" fill="#1c2126">首字看门狗 / 心跳 / 空闲检查</text>
+      <rect x="600" y="200" width="180" height="34" rx="7" fill="#fdf1df" stroke="#d97706"/>
+      <text x="690" y="222" text-anchor="middle" font-size="11" fill="#7a4a06">usage-flusher：批量写库</text>
+
+      <path d="M120,82 L120,92" stroke="#6b7680" stroke-width="1.4" fill="none" marker-end="url(#ar2)"/>
+      <path d="M210,113 C250,113 260,113 296,113" stroke="#6b7680" stroke-width="1.4" fill="none" marker-end="url(#ar2)"/>
+      <text x="253" y="104" text-anchor="middle" font-size="10" fill="#6b7680">提交任务</text>
+      <path d="M120,130 L120,196" stroke="#2563eb" stroke-width="1.4" fill="none" marker-end="url(#ar2)"/>
+      <text x="132" y="172" font-size="10" fill="#2563eb">立即返回</text>
+      <path d="M400,130 L400,140" stroke="#6b7680" stroke-width="1.4" fill="none" marker-end="url(#ar2)"/>
+      <path d="M400,178 C400,200 380,200 340,206" stroke="#6b7680" stroke-width="1.4" fill="none" marker-end="url(#ar2)"/>
+      <path d="M500,160 C560,160 570,160 596,160" stroke="#7c3aed" stroke-width="1.4" fill="none" marker-end="url(#ar2)"/>
+      <text x="548" y="150" text-anchor="middle" font-size="10" fill="#7c3aed">调度</text>
+      <path d="M500,256 C560,256 570,220 596,218" stroke="#d97706" stroke-width="1.4" fill="none" marker-end="url(#ar2)"/>
+      <text x="560" y="248" text-anchor="middle" font-size="10" fill="#7a4a06">入队</text>
+    </svg>
+    <div class="fig-cap">图注：Tomcat 线程只做"接请求、交任务、写回响应"；上游调用、流式推送都在 <b>relay 线程池</b>；首字超时、心跳、空闲检测由 <b>scheduler</b> 触发；落库由独立的 <b>usage-flusher</b> 单线程批量完成。</div>
+  </div>
+
+  <div class="callout co-note"><div class="co-title">两种运行方式，两份配置档</div>
+  <p><code class="inline">application.yml</code> 是完整配置（Redis + MySQL）；<code class="inline">application-lite.yml</code> 排除数据源、用量只存内存，适合本机演示；<code class="inline">application-smoke.yml</code> 是一张专门用于验证的路由表（把模拟上游地址注册成多个供应商 id，见第 6 章）。用哪个存储实现由 <code class="inline">UsageStoreConfig</code> 里的 <code class="inline">@ConditionalOnProperty(gateway.usage.persist)</code> 决定。</p></div>
+
+  <details class="deep"><summary>🤔 为什么用 Spring MVC，而不是 WebFlux？</summary><div class="deep-body">
+    <p>这个项目的规则是"谁慢谁等"：上游可能几十秒才吐第一个字。WebFlux 能用少量事件循环线程承载大量并发连接，但代码会变成 Reactive 的链式写法，异常、取消、背压都要重新学一遍；而 MVC 的模型很直观——一个进行中的请求占用一个中继线程，池子大小就是并发上限，池满直接 503。</p>
+    <p>代价也清楚：并发流的上限是 200（<code class="inline">gateway.pools.relay-threads</code>），每个流占一个线程约几十 KB 栈。对"个人项目、几十路并发"完全够；要撑几千路长连接，WebFlux 或虚拟线程才是更合适的选择——这是可以在面试里主动说出的边界。</p>
+  </div></details>
+
+  <div class="section-summary"><h4>📌 第 2 章小结</h4><ul>
+    <li>11 个包、45 个类，职责边界按"请求经过的顺序"切开。</li>
+    <li>Tomcat 线程 / relay 线程池 / scheduler / usage-flusher 四类线程各管一件事。</li>
+    <li>MVC + 每流一线程 = 简单可讲，并发上限明确（200），这是有意识的取舍。</li>
+  </ul></div>
+</section>
+
+<!-- ============ 第 3 章 ============ -->
+<section class="chapter" id="ch3">
+  <div class="chapter-head">
+    <div class="chapter-no ch-no-3">03</div>
+    <div><h2>非流式：先把一条请求读通</h2>
+      <p class="guide">本章目标：能逐行讲清入口方法，以及中继线程里"逐个候选尝试"的循环。</p></div>
+  </div>
+
+  <p>入口方法只有 31 行，但它同时承担了参数解析、路由、两种异步结果的创建、以及线程池满时的拒绝。<strong>悬停下面每一行</strong>可以看到逐行解释。</p>
+
+  <div class="codewrap" id="cb-controller"><div class="code-head"><span class="dot" style="background:#f87171"></span><span class="dot" style="background:#fbbf24"></span><span class="dot" style="background:#34d399"></span><span class="fname">api/ChatController.java · 入口：按 stream 分派两种异步结果</span></div>
+<pre class="code">    @GatewayAsyncResult
+    @PostMapping(value = "/v1/chat/completions", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public Object chat(@RequestBody byte[] body, HttpServletRequest request) {
+        ApiKeyRecord apiKey = (ApiKeyRecord) request.getAttribute(ApiKeyAuthFilter.ATTRIBUTE_API_KEY);
+        String requestId = String.valueOf(request.getAttribute(RequestIds.ATTRIBUTE));
+        ChatRequest parsed = ChatRequestParser.parse(body, objectMapper);
+        List&lt;Candidate&gt; candidates = router.resolve(parsed.virtualModel())
+                .orElseThrow(() -&gt; GatewayException.modelNotFound(parsed.virtualModel()));
+
+        try {
+            if (!parsed.stream()) {
+                long asyncTimeout = properties.getTimeouts().getTotalMs() + 5000;
+                DeferredResult&lt;ResponseEntity&lt;byte[]&gt;&gt; result = new DeferredResult&lt;&gt;(asyncTimeout);
+                result.onTimeout(() -&gt; result.setErrorResult(GatewayException.upstreamTimeout()));
+                relayPool.execute(() -&gt; {
+                    try {
+                        result.setResult(chatService.handleSync(parsed, apiKey, requestId, candidates));
+                    } catch (RuntimeException e) {
+                        result.setErrorResult(e);
+                    }
+                });
+                return result;
+            }
+            SseEmitter emitter = new ProviderHeaderSseEmitter(properties.getTimeouts().getEmitterMs());
+            relayPool.execute(() -&gt; streamRelay.relay(parsed, apiKey, requestId, candidates, emitter));
+            return emitter;
+        } catch (RejectedExecutionException e) {
+            log.warn("reqId={} relay pool saturated, rejecting request", requestId);
+            throw GatewayException.gatewayBusy();
+        }
+    }</pre></div>
+
+  <div class="callout co-note"><div class="co-title">为什么非流式是 DeferredResult + 线程池，而不是直接同步返回？</div>
+  <p>同步返回意味着 Tomcat 线程要等上游几十秒。用 <code class="inline">DeferredResult</code> 把结果"延迟交付"，Tomcat 线程立刻回去接下一个请求；真正干活的是 <code class="inline">relayPool</code> 里的线程。超时值取上游总超时再加 5 秒，是为了让网关自己的超时先发生（返回结构化的 504），而不是让容器先掐断。</p></div>
+
+  <h3 class="block">中继线程里：候选循环</h3>
+  <p>非流式的核心是一个 for 循环：<strong>熔断器放行 → 调上游 → 2xx 就返回 → 可转移的失败就记一次失败、换下一家</strong>。注意它只改写请求体的 <code class="inline">model</code> 字段，其他字段原样转发。</p>
+
+  <div class="codewrap" id="cb-sync"><div class="code-head"><span class="dot" style="background:#f87171"></span><span class="dot" style="background:#fbbf24"></span><span class="dot" style="background:#34d399"></span><span class="fname">chat/ChatGatewayService.java · 候选循环与成功返回</span></div>
+<pre class="code">        for (Candidate candidate : candidates) {
+            lastCandidate = candidate;
+            OpenAiCompatProvider provider = providers.get(candidate.providerId());
+            if (!breakers.tryAcquire(candidate.providerId())) {
+                log.info("reqId={} skip provider {} (circuit breaker {})", requestId, provider.id(),
+                        breakers.state(provider.id()));
+                last = UpstreamFailure.skipped();
+                continue;
+            }
+            long callStartNs = System.nanoTime();
+            UpstreamFailure failure;
+            try {
+                HttpResponse&lt;byte[]&gt; response = provider.call(
+                        request.bodyFor(candidate.upstreamModel(), properties.getUsage().isForceStreamUsage()));
+                int status = response.statusCode();
+                if (status / 100 == 2) {
+                    long durationMs = elapsedMs(callStartNs);
+                    breakers.onSuccess(provider.id(), durationMs);
+                    Usage usage = usageOrEstimate(UsageExtractor.fromResponse(readTree(response.body())), request, "");
+                    record(request, apiKey, requestId, candidate, UsageRecord.STATUS_SUCCESS, status, usage, null,
+                            elapsedMs(startNs), null);
+                    log.info("reqId={} key={} model={} stream=false provider={} status={} durationMs={}",
+                            requestId, apiKey.name(), request.virtualModel(), provider.id(), status, elapsedMs(startNs));
+                    return ResponseEntity.ok()
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .header(RequestIds.HEADER, requestId)
+                            .header(HEADER_PROVIDER, provider.id())
+                            .body(response.body());
+                }</pre></div>
+
+  <p>循环之后还有两段关键逻辑（不在上面的代码块里）：<strong>上游返回 4xx（非 429）时原样透传</strong>——因为参数错误换一家也一样；<strong>所有候选都失败时</strong>把最后一个失败分类转换成 502 / 504 / 429，并记一行失败用量。</p>
+
+  <div class="tbl-wrap"><table class="doc">
+    <tr><th>上游结果</th><th>FailureKind</th><th>是否换下一家</th><th>最终对外</th></tr>
+    <tr><td>连接失败 / 读写出错</td><td>CONNECT / IO</td><td class="good">是</td><td>502 <code class="inline">upstream_unavailable</code></td></tr>
+    <tr><td>首字超时 / 整体超时</td><td>TIMEOUT</td><td class="good">是</td><td>504 <code class="inline">upstream_timeout</code></td></tr>
+    <tr><td>5xx</td><td>SERVER_ERROR</td><td class="good">是</td><td>502 <code class="inline">upstream_unavailable</code></td></tr>
+    <tr><td>429</td><td>RATE_LIMITED</td><td class="good">是</td><td>429 <code class="inline">upstream_rate_limited</code>，带上游 Retry-After</td></tr>
+    <tr class="hl-row"><td>其他 4xx</td><td>CLIENT_ERROR</td><td class="bad">否，原样透传</td><td>上游的状态码 + 上游的错误 message</td></tr>
+  </table></div>
+
+  <div class="quiz">
+    <div class="q-item" data-answer="1">
+      <div class="q-text"><span class="q-no">Q1</span>上游返回 400（参数错误）时，网关为什么不像 5xx 那样换下一家？</div>
+      <button class="q-opt">换一家可能就成功了，应该换</button>
+      <button class="q-opt">请求本身有问题，换供应商结果一样，只会白花一次调用</button>
+      <button class="q-opt">因为 400 不在 FailureKind 枚举里</button>
+      <div class="q-feedback">正确：<code class="inline">CLIENT_ERROR.failoverable()</code> 返回 false。这与 429 的处理正好相反——429 说明"这家在限流，换一家可能可以"。实现位置：<code class="inline">FailureKind</code> 与 <code class="inline">ChatGatewayService</code> 的 <code class="inline">!failure.kind().failoverable()</code> 分支。</div>
+    </div>
+  </div>
+
+  <div class="callout co-pitfall"><div class="co-title">坑：这个方法的返回类型为什么是 Object？</div>
+  <p>因为它要么返回 <code class="inline">DeferredResult</code>、要么返回 <code class="inline">SseEmitter</code>。Spring MVC 是按<strong>方法声明的返回类型</strong>选择返回值处理器的，声明成 <code class="inline">Object</code> 会被"模型属性"处理器认领，流式结束后按请求路径去找一个不存在的视图——第 10 章详细讲。</p></div>
+
+  <div class="section-summary"><h4>📌 第 3 章小结</h4><ul>
+    <li>入口只做分派：非流式 <code class="inline">DeferredResult</code>、流式 <code class="inline">SseEmitter</code>，都交给 <code class="inline">relayPool</code>。</li>
+    <li>候选循环的三条分支：2xx 返回、4xx 透传、可转移失败换家。</li>
+    <li>失败分类 <code class="inline">FailureKind</code> 同时决定"换不换家"和"对外什么状态码"。</li>
+  </ul></div>
+</section>
+
+<!-- ============ 第 4 章 ============ -->
+<section class="chapter" id="ch4">
+  <div class="chapter-head">
+    <div class="chapter-no ch-no-4">04</div>
+    <div><h2>流式：提交的分水岭</h2>
+      <p class="guide">本章目标：理解 SSE 的转发方式，以及"已提交"这个标志为什么决定了后面所有分支。</p></div>
+  </div>
+
+  <p>SSE（Server-Sent Events）就是一条长连接上不断写出的文本行：<code class="inline">data: {...}\n\n</code> 是一个事件，<code class="inline">data: [DONE]</code> 是结束标记，以 <code class="inline">:</code> 开头的行是注释（本项目用来做心跳保活）。网关做的事情是"上游来一行，就转发一行"。</p>
+
+  <div class="figure">
+    <div class="fig-label">图 4-1 · 一次流式请求的状态机</div>
+    <svg viewBox="0 0 840 300" xmlns="http://www.w3.org/2000/svg" font-family="PingFang SC, Microsoft YaHei, sans-serif">
+      <defs><marker id="ar4" markerWidth="9" markerHeight="9" refX="7" refY="3.2" orient="auto"><path d="M0,0 L7,3.2 L0,6.4 z" fill="#6b7680"/></marker></defs>
+      <rect x="40" y="110" width="170" height="70" rx="10" fill="#e7eefc" stroke="#2563eb"/>
+      <text x="125" y="138" text-anchor="middle" font-size="13" font-weight="700" fill="#1e3f8f">未提交</text>
+      <text x="125" y="158" text-anchor="middle" font-size="11" fill="#3c464f">响应头还没写出</text>
+      <text x="125" y="172" text-anchor="middle" font-size="11" fill="#6b7680">可以换供应商</text>
+
+      <rect x="330" y="110" width="170" height="70" rx="10" fill="#e3f4ec" stroke="#0e9f6e"/>
+      <text x="415" y="138" text-anchor="middle" font-size="13" font-weight="700" fill="#0a5c44">已提交</text>
+      <text x="415" y="158" text-anchor="middle" font-size="11" fill="#3c464f">状态码已定 200</text>
+      <text x="415" y="172" text-anchor="middle" font-size="11" fill="#6b7680">只能错误事件收尾</text>
+
+      <rect x="620" y="50" width="170" height="60" rx="10" fill="#f0e9fd" stroke="#7c3aed"/>
+      <text x="705" y="76" text-anchor="middle" font-size="12.5" font-weight="700" fill="#4c1d95">正常完成</text>
+      <text x="705" y="95" text-anchor="middle" font-size="11" fill="#3c464f">收到 [DONE]，记成功</text>
+      <rect x="620" y="180" width="170" height="60" rx="10" fill="#fdeaea" stroke="#b91c1c"/>
+      <text x="705" y="206" text-anchor="middle" font-size="12.5" font-weight="700" fill="#7f1d1d">中断 / 断开</text>
+      <text x="705" y="225" text-anchor="middle" font-size="11" fill="#3c464f">错误事件或取消上游</text>
+
+      <path d="M212,145 L326,145" stroke="#6b7680" stroke-width="1.5" fill="none" marker-end="url(#ar4)"/>
+      <text x="268" y="136" text-anchor="middle" font-size="10.5" fill="#6b7680">第一个数据块到达</text>
+      <path d="M500,132 C560,120 580,92 616,84" stroke="#7c3aed" stroke-width="1.4" fill="none" marker-end="url(#ar4)"/>
+      <path d="M500,158 C560,170 580,198 616,206" stroke="#b91c1c" stroke-width="1.4" fill="none" marker-end="url(#ar4)"/>
+      <path d="M330,180 C300,230 200,240 130,184" stroke="#d97706" stroke-width="1.4" fill="none" stroke-dasharray="4 3" marker-end="url(#ar4)"/>
+      <text x="236" y="240" text-anchor="middle" font-size="10.5" fill="#7a4a06">首字前失败：熔断记失败，换下一家</text>
+      <path d="M125,108 C125,60 250,44 400,44" stroke="#b91c1c" stroke-width="1.4" fill="none" stroke-dasharray="4 3"/>
+      <text x="250" y="36" text-anchor="middle" font-size="10.5" fill="#7f1d1d">调用方断开：取消上游，记 cancelled</text>
+    </svg>
+    <div class="fig-cap">图注：<b>未提交</b>时可以换供应商；一旦写出第一个数据块（<code class="inline">markCommitted</code>），状态码已经定死为 200，之后上游断了只能用一条错误事件收尾。</div>
+  </div>
+
+  <p>下面这个方法就是"分水岭"本身：它由第一个数据块触发，做四件事——置标志、记首字耗时、给熔断器记成功、启动心跳；并且趁响应头还没真正写出，把 <code class="inline">X-Gateway-Provider</code> 塞进去。</p>
+
+  <div class="codewrap" id="cb-commit"><div class="code-head"><span class="dot" style="background:#f87171"></span><span class="dot" style="background:#fbbf24"></span><span class="dot" style="background:#34d399"></span><span class="fname">chat/StreamRelay.java · markCommitted：第一个数据块到达时</span></div>
+<pre class="code">        /** 收到第一个数据块：此刻起响应已提交，不能再切换供应商。 */
+        void markCommitted(OpenAiCompatProvider provider, long attemptStartNs) {
+            committed = true;
+            firstTokenMs = elapsedMs(attemptStartNs);
+            lastChunkNs = System.nanoTime();
+            lastWriteNs = lastChunkNs;
+            if (firstTokenWatchdog != null) {
+                firstTokenWatchdog.cancel(false);
+            }
+            breakers.onSuccess(provider.id(), elapsedMs(attemptStartNs));
+            // 流式响应的响应头在第一次 send 时才真正写出；此刻供应商已确定，还来得及告诉调用方是谁接的
+            if (emitter instanceof ProviderHeaderSseEmitter providerEmitter) {
+                providerEmitter.setProvider(provider.id());
+            }
+            long heartbeatMs = properties.getHeartbeatMs();
+            heartbeat = scheduler.scheduleAtFixedRate(this::heartbeatTick, heartbeatMs, heartbeatMs, TimeUnit.MILLISECONDS);
+            log.info("reqId={} key={} model={} stream=true provider={} firstTokenMs={}", requestId, apiKey.name(),
+                    request.virtualModel(), provider.id(), firstTokenMs);
+        }</pre></div>
+
+  <p>每一行的转发都走同一个方法：写 <code class="inline">emitter.send(SseEmitter.event().data(payload))</code>，成功就更新"最后写出时间"；写失败（调用方已断开）就调用 <code class="inline">clientLeft("write-failed")</code> 并抛一个内部异常，把控制权直接交回入口方法，不再继续读上游。</p>
+
+  <div class="callout co-find"><div class="co-title">细节：为什么需要自定义 SseEmitter 子类？</div>
+  <p>控制器返回 emitter 时，还不确定最终由哪家供应商服务（可能先试一家失败再换）。而供应商的 id 又必须在响应头里告诉调用方。Spring 的 <code class="inline">SseEmitter.extendResponse</code> 在初始化时把响应对象递过来，<code class="inline">ProviderHeaderSseEmitter</code> 就存下它；等 <code class="inline">markCommitted</code> 执行（此刻一定早于第一次真正写出）再 <code class="inline">setProvider</code>。这就是"响应头在第一次写出前才提交"这个 HTTP 细节的利用。</p></div>
+
+  <div class="quiz">
+    <div class="q-item" data-answer="2">
+      <div class="q-text"><span class="q-no">Q2</span>流式响应已经吐出两个数据块后，上游连接断了。网关最合理的处理是？</div>
+      <button class="q-opt">重新从头请求一次，把完整回答发给调用方</button>
+      <button class="q-opt">切换下一个供应商，继续往后发</button>
+      <button class="q-opt">发一条 <code class="inline">stream_interrupted</code> 错误事件，然后结束</button>
+      <div class="q-feedback">正确。状态码已经是 200、前半段内容已经发出去了：重放会让内容重复，换家继续会拼接两段不同的回答。代码里 <code class="inline">UncheckedIOException</code> 分支先判断 <code class="inline">ctx.committed</code>，为真就 <code class="inline">finishInterrupted(&quot;stream_interrupted&quot;, …)</code>。</div>
+    </div>
+  </div>
+
+  <div class="section-summary"><h4>📌 第 4 章小结</h4><ul>
+    <li>SSE 是逐行文本；网关逐行转发，并用注释行做心跳。</li>
+    <li><code class="inline">committed</code> 标志把所有分支分成"首字前"和"首字后"。</li>
+    <li>供应商响应头只能在第一次写出前设置，所以有了 <code class="inline">ProviderHeaderSseEmitter</code>。</li>
+  </ul></div>
+</section>
+
+<!-- ============ 第 5 章 ============ -->
+<section class="chapter" id="ch5">
+  <div class="chapter-head">
+    <div class="chapter-no ch-no-5">05</div>
+    <div><h2>超时、看门狗与"调用方悄悄走了"</h2>
+      <p class="guide">本章目标：分清四类超时各自防什么，理解取消上游为什么既省线程又省钱。</p></div>
+  </div>
+
+  <div class="tbl-wrap"><table class="doc">
+    <tr><th>超时</th><th>默认值</th><th>防的是什么</th><th>代码位置</th></tr>
+    <tr><td>连接超时</td><td>3 s</td><td>TCP 建连卡住（供应商宕机、网络不通）</td><td>HttpClient <code class="inline">connectTimeout</code></td></tr>
+    <tr><td>首字超时</td><td>30 s</td><td>请求发出后一直没有第一个数据块；超时则<b>切换供应商</b></td><td><code class="inline">pending.get(waitMs)</code> + 看门狗</td></tr>
+    <tr><td>空闲超时</td><td>60 s</td><td>流式期间两个数据块间隔过大（连接在、数据不来）</td><td>心跳任务 <code class="inline">heartbeatTick</code></td></tr>
+    <tr><td>emitter 总时长</td><td>600 s</td><td>一次流式连接最长存活多久</td><td><code class="inline">new ProviderHeaderSseEmitter(emitterMs)</code></td></tr>
+    <tr><td>非流式总超时</td><td>60 s（+5 s 缓冲）</td><td>等完整响应太久</td><td><code class="inline">HttpRequest.timeout</code> / DeferredResult</td></tr>
+  </table></div>
+
+  <p>所谓"看门狗"就是两个 <code class="inline">ScheduledFuture</code>：一个在首字超时时间点检查"如果还没提交，就判超时并取消上游"；另一个是周期任务，负责发心跳（<code class="inline">: keep-alive</code> 注释行）并顺带检查空闲超时。它们都跑在 <code class="inline">gateway-scheduler</code> 这两个线程上，不占用中继线程。</p>
+
+  <p>取消上游的唯一出口是 <code class="inline">cancelUpstream(reason)</code>：幂等（<code class="inline">cancelled</code> 标志），取消 <code class="inline">CompletableFuture</code> 并关闭响应流。调用方断开的感知有三条路：写数据失败、<code class="inline">onCompletion</code>/<code class="inline">onError</code>/<code class="inline">onTimeout</code> 回调、心跳写失败。它们可能对同一个请求先后触发，所以 <code class="inline">clientLeft</code> 里先把 <code class="inline">finished</code> 置真——<strong>一条请求只记一次账</strong>。</p>
+
+  <div class="callout co-pitfall"><div class="co-title">真实踩过的坑：一次断开记了三次账</div>
+  <p>早期版本 <code class="inline">clientLeft</code> 只置了 <code class="inline">clientGone</code>、没置 <code class="inline">finished</code>，于是"写失败 → onCompletion → onError"三次回调各记了一行 <code class="inline">cancelled</code>，用量报表里取消数是实际的三倍。修复就是同步方法里加一行终态判断；端到端测试也从"存在一条取消记录"加强成"该请求恰好一行"。</p></div>
+
+  <div class="callout co-note"><div class="co-title">为什么"写失败"等于"调用方走了"？</div>
+  <p>TCP 连接被对端关闭后，服务端下一次 <code class="inline">write</code> 会失败（Windows 上是 <code class="inline">ConnectionAborted</code>，Linux 上是 <code class="inline">Broken pipe</code>）。这就是最可靠的感知方式——不需要客户端主动发任何消息。写失败后立即取消上游，能避免继续为已经没人接收的内容付费。</p></div>
+
+  <details class="deep"><summary>🤔 首字超时和空闲超时能不能合成一个？</summary><div class="deep-body">
+    <p>不能。它们的触发条件不同：首字超时是"从请求发出到第一个数据块的等待"，发生在<b>提交之前</b>，处理方式是换供应商；空闲超时是"两个数据块之间的间隔"，发生在<b>提交之后</b>，已经不能换供应商，只能中断并告知调用方。两者用同一个状态标志（<code class="inline">committed</code>）判断所处阶段，但动作完全不同。</p>
+  </div></details>
+
+  <div class="section-summary"><h4>📌 第 5 章小结</h4><ul>
+    <li>四类超时各管一段：连接、首字、空闲、总时长。</li>
+    <li>看门狗与心跳都在 scheduler 上，中继线程只负责读写。</li>
+    <li>断开感知以写失败为准；<code class="inline">clientLeft</code> 是终态，保证只记一次账。</li>
+  </ul></div>
+</section>
+
+<!-- ============ 第 6 章 ============ -->
+<section class="chapter" id="ch6">
+  <div class="chapter-head">
+    <div class="chapter-no ch-no-6">06</div>
+    <div><h2>故障转移与熔断：失败要分类，状态要计数</h2>
+      <p class="guide">本章目标：理解"什么时候换家、什么时候不换"，以及熔断器为什么按供应商计数。</p></div>
+  </div>
+
+  <p>故障转移不是"出错就重试"。项目把失败分成 6 类（<code class="inline">FailureKind</code>），只有"可转移"的才换下一家：连接失败、IO 错误、超时、5xx、429 可转移；上游 4xx 不可转移。这是<strong>把"请求的问题"和"供应商的问题"分开</strong>——前者换谁都一样，后者换一家可能就好了。</p>
+
+  <p>熔断器用的是 Resilience4j，<strong>每个供应商一个</strong>（按 <code class="inline">provider.id</code>）。它的状态机是：CLOSED →（窗口内调用数达到下限且失败率超阈值）OPEN →（等待一段时间）HALF_OPEN →（试探成功）CLOSED。项目额外用到了 Resilience4j 的 <code class="inline">FORCED_OPEN</code> 状态，供管理接口手动打开。</p>
+
+  <div class="codewrap" id="cb-breaker"><div class="code-head"><span class="dot" style="background:#f87171"></span><span class="dot" style="background:#fbbf24"></span><span class="dot" style="background:#34d399"></span><span class="fname">resilience/ProviderCircuitBreakers.java · 熔断器配置与放行判断</span></div>
+<pre class="code">    public ProviderCircuitBreakers(GatewayProperties properties) {
+        GatewayProperties.CircuitBreakerSettings s = properties.getCircuitBreaker();
+        CircuitBreakerConfig config = CircuitBreakerConfig.custom()
+                .slidingWindowType(CircuitBreakerConfig.SlidingWindowType.COUNT_BASED)
+                .slidingWindowSize(s.getSlidingWindowSize())
+                .minimumNumberOfCalls(s.getMinCalls())
+                .failureRateThreshold(s.getFailureRateThreshold())
+                .waitDurationInOpenState(Duration.ofMillis(s.getWaitInOpenMs()))
+                .permittedNumberOfCallsInHalfOpenState(s.getPermittedInHalfOpen())
+                .automaticTransitionFromOpenToHalfOpenEnabled(true)
+                .build();
+        this.registry = CircuitBreakerRegistry.of(config);
+    }
+
+    private CircuitBreaker of(String providerId) {
+        return registry.circuitBreaker(providerId);
+    }
+
+    /** 尝试获得一次调用许可：熔断打开时返回 false，路由直接跳过该供应商。 */
+    public boolean tryAcquire(String providerId) {
+        return of(providerId).tryAcquirePermission();
+    }</pre></div>
+
+  <div class="tbl-wrap"><table class="doc">
+    <tr><th>参数</th><th>默认值</th><th>为什么是这个值</th></tr>
+    <tr><td><code class="inline">sliding-window-size</code></td><td>10</td><td>按最近 10 次调用统计，而不是按时间窗口——低流量下时间窗口里样本太少，判断不稳定</td></tr>
+    <tr><td><code class="inline">min-calls</code></td><td>5</td><td>至少 5 次调用才计算失败率，避免刚启动时 1 次失败就熔断</td></tr>
+    <tr><td><code class="inline">failure-rate-threshold</code></td><td>50%</td><td>一半都失败，说明这家此刻不可用</td></tr>
+    <tr><td><code class="inline">wait-in-open-ms</code></td><td>10000</td><td>打开 10 秒后允许试探，避免一直不用导致恢复不了</td></tr>
+    <tr><td><code class="inline">permitted-in-half-open</code></td><td>3</td><td>半开状态最多放 3 个试探请求，成功则关闭</td></tr>
+  </table></div>
+
+  <p>关键的一个取舍：<strong>熔断器只统计"首字之前"的失败</strong>。连接失败、首字超时、5xx、429 会计入；流式响应写到一半上游断开不计入——那条 TCP 连接本身是通的，多半是单次请求的问题，算进熔断会让整个供应商被冤枉。</p>
+
+  <div class="callout co-takeaway"><div class="co-title">一个由设计推出来的验证约束</div>
+  <p>因为熔断器按<strong>供应商 id</strong> 计数，验证脚本如果把"首字超时、429、500、流式中断"都指向同一个模拟供应商，前三个场景就会把这个供应商熔断，后面两个根本发不出请求。所以 <code class="inline">application-smoke.yml</code> 把同一个模拟上游地址注册成多个 id（<code class="inline">mock</code> / <code class="inline">mock-slowfirst</code> / <code class="inline">mock-429</code> / <code class="inline">mock-500</code> / <code class="inline">mock-flaky</code> / <code class="inline">mock-cb</code>），每个故障场景独占一个。<em>这本身就是熔断器作用范围的一次实证</em>。</p></div>
+
+  <div class="callout co-note"><div class="co-title">为什么不对同一家供应商重试？</div>
+  <p>429 时对方正在限流，立刻重试大概率继续被拒；5xx 时对方正在故障，重试只会放大它的压力、也拖长自己的响应。把"重试"变成"换下一家候选"，是天然更有效的策略。这也是为什么 pom 里只有 <code class="inline">resilience4j-circuitbreaker</code>，没有引入 Retry 模块。</p></div>
+
+  <div class="quiz">
+    <div class="q-item" data-answer="0">
+      <div class="q-text"><span class="q-no">Q3</span>熔断器按"供应商"而不是按"调用方 Key"或"虚拟模型"计数，最主要的好处是？</div>
+      <button class="q-opt">它保护的是"到某家供应商的连接"，这与具体调用方无关</button>
+      <button class="q-opt">按 Key 计数会占用更多内存</button>
+      <button class="q-opt">Resilience4j 只支持按字符串命名</button>
+      <div class="q-feedback">正确。熔断的对象是"这条路通不通"。同一个 Key 的请求可能走不同供应商，同一个供应商也可能服务多个模型；只有按供应商计数，"这家挂了"这个事实才能被所有调用方共享。</div>
+    </div>
+  </div>
+
+  <div class="section-summary"><h4>📌 第 6 章小结</h4><ul>
+    <li>失败先分类：可转移的换家，请求本身的错误原样透传。</li>
+    <li>熔断按供应商 + 按调用次数窗口；只统计首字之前的失败。</li>
+    <li>管理接口提供查看、重置、强制打开，让"熔断"可演示、可排障。</li>
+  </ul></div>
+</section>
+
+<!-- ============ 第 7 章 ============ -->
+<section class="chapter" id="ch7">
+  <div class="chapter-head">
+    <div class="chapter-no ch-no-7">07</div>
+    <div><h2>鉴权、Key 的生命周期与限流</h2>
+      <p class="guide">本章目标：理解"只存摘要"的双存储设计，并能逐行读懂令牌桶 Lua 脚本。</p></div>
+  </div>
+
+  <p>调用方拿到的 Key 形如 <code class="inline">sk-</code> + 32 字节随机数的十六进制。网关<strong>不保存明文</strong>，只保存它的 SHA-256 摘要：Redis 里是 <code class="inline">aigw:apikey:{摘要}</code> 这个 Hash（鉴权时的读路径），MySQL 里是 <code class="inline">api_key</code> 表（持久化来源）。启动时先把配置文件预置的 Key 写入 Redis，再把 MySQL 里的全部记录重放进 Redis——这样 Redis 重启后，管理接口签发的 Key 依然有效。</p>
+
+  <div class="tbl-wrap"><table class="doc">
+    <tr><th>操作</th><th>接口</th><th>两份存储怎么变</th></tr>
+    <tr><td>签发</td><td><code class="inline">POST /admin/api-keys</code></td><td>生成随机 Key，写 Redis 摘要；名称重复直接 400。明文只在本次响应里出现一次</td></tr>
+    <tr><td>改限额 / 启停</td><td><code class="inline">PATCH /admin/api-keys/{name}</code></td><td>先读旧记录合并，再同时更新 Redis 与 MySQL；<code class="inline">enabled=false</code> 后鉴权视为无效（401）</td></tr>
+    <tr><td>吊销</td><td><code class="inline">DELETE /admin/api-keys/{name}</code></td><td>两份都删，等于从未存在</td></tr>
+    <tr><td>列表</td><td><code class="inline">GET /admin/api-keys</code></td><td>只返回名称、QPS、启用状态、创建时间；不含明文，也不含摘要</td></tr>
+  </table></div>
+
+  <div class="callout co-note"><div class="co-title">为什么用 SHA-256，而不是 bcrypt？</div>
+  <p>慢哈希是为了对抗"低熵口令被字典穷举"。这里的 Key 是 256 位随机数，没有可利用的字典空间；而鉴权在每次请求上都要查一次，慢哈希会直接变成延迟。SHA-256 还有一个好处：摘要可以直接作为 Redis 的键，一次 <code class="inline">HGETALL</code> 就完成查找。</p></div>
+
+  <h3 class="block">令牌桶：为什么逻辑要写进 Lua</h3>
+  <p>限流的动作是"读当前令牌数 → 按流逝时间补充 → 判断够不够 → 扣减 → 写回"。如果分成多条 Redis 命令，两个并发请求会读到同一个旧值，都判"够"，就超发了。写成一段 Lua，Redis 单线程执行，整段是原子的。</p>
+
+  <div class="codewrap" id="cb-lua"><div class="code-head"><span class="dot" style="background:#f87171"></span><span class="dot" style="background:#fbbf24"></span><span class="dot" style="background:#34d399"></span><span class="fname">resources/lua/token_bucket.lua · 令牌桶的原子实现</span></div>
+<pre class="code">local key = KEYS[1]
+local rate = tonumber(ARGV[1])
+local capacity = tonumber(ARGV[2])
+local ttl_ms = tonumber(ARGV[3])
+
+local t = redis.call('TIME')
+local now_us = t[1] * 1000000 + t[2]
+
+local state = redis.call('HMGET', key, 'tokens', 'ts_us')
+local tokens = tonumber(state[1])
+local last_us = tonumber(state[2])
+if tokens == nil or last_us == nil then
+  tokens = capacity
+  last_us = now_us
+end
+
+-- 按流逝时间补充令牌，最多补到桶容量
+local elapsed_us = now_us - last_us
+if elapsed_us &gt; 0 then
+  tokens = math.min(capacity, tokens + elapsed_us * rate / 1000000)
+end
+
+local allowed = 0
+if tokens &gt;= 1 then
+  tokens = tokens - 1
+  allowed = 1
+end
+
+redis.call('HMSET', key, 'tokens', tostring(tokens), 'ts_us', tostring(now_us))
+redis.call('PEXPIRE', key, ttl_ms)
+return allowed</pre></div>
+
+  <div class="figure">
+    <div class="fig-label">图 7-1 · 令牌桶：容量 = QPS，按时间连续补充</div>
+    <svg viewBox="0 0 840 260" xmlns="http://www.w3.org/2000/svg" font-family="PingFang SC, Microsoft YaHei, sans-serif">
+      <defs><marker id="ar7" markerWidth="9" markerHeight="9" refX="7" refY="3.2" orient="auto"><path d="M0,0 L7,3.2 L0,6.4 z" fill="#6b7680"/></marker></defs>
+      <path d="M120,60 L120,200 L360,200 L360,60" fill="#e3f4ec" stroke="#0e9f6e" stroke-width="1.6"/>
+      <rect x="134" y="120" width="212" height="76" fill="#0e9f6e" opacity="0.16"/>
+      <text x="240" y="92" text-anchor="middle" font-size="12.5" fill="#0a5c44">桶容量 capacity = QPS</text>
+      <text x="240" y="168" text-anchor="middle" font-size="12" fill="#0a5c44">当前令牌 tokens</text>
+      <text x="240" y="226" text-anchor="middle" font-size="11.5" fill="#6b7680">多实例共用同一个桶（状态在 Redis）</text>
+
+      <path d="M60,40 C140,40 200,60 230,114" stroke="#2563eb" stroke-width="1.5" fill="none" marker-end="url(#ar7)"/>
+      <text x="96" y="34" font-size="11.5" fill="#1e3f8f">按 1/rate 秒补 1 个（时间取 Redis TIME）</text>
+
+      <path d="M360,140 L470,140" stroke="#6b7680" stroke-width="1.5" fill="none" marker-end="url(#ar7)"/>
+      <text x="415" y="130" text-anchor="middle" font-size="11" fill="#6b7680">请求来临时</text>
+
+      <rect x="470" y="102" width="330" height="34" rx="7" fill="#ffffff" stroke="#0e9f6e"/>
+      <text x="635" y="124" text-anchor="middle" font-size="11.5" fill="#1c2126">tokens ≥ 1 → 扣 1，返回 1（放行）</text>
+      <rect x="470" y="150" width="330" height="34" rx="7" fill="#fdeaea" stroke="#b91c1c"/>
+      <text x="635" y="172" text-anchor="middle" font-size="11.5" fill="#1c2126">tokens &lt; 1 → 不扣，返回 0（429）</text>
+      <text x="635" y="210" text-anchor="middle" font-size="11" fill="#6b7680">容量 = QPS，所以允许 1 秒内的突发，但稳态被压在 QPS</text>
+    </svg>
+    <div class="fig-cap">图注：桶容量等于 QPS，等于"允许一次最多突发 QPS 个"；令牌按 <code class="inline">流逝时间 × rate</code> 连续补充，所以 5 QPS 的 Key 在 30 个并发突发里通常放行 5~6 个。</div>
+  </div>
+
+  <div class="callout co-find"><div class="co-title">两个容易被忽略的细节</div>
+  <p>① 令牌的补充量按<b>微秒级流逝时间</b>计算（<code class="inline">elapsed_us * rate / 1000000</code>），不是"每秒加一次"，所以不会出现整秒跳变；② 桶键的过期时间设为"补满所需时间的 2 倍"，长期不来的调用方，它的桶会被自动清理，不需要额外的清理任务。</p></div>
+
+  <div class="callout co-pitfall"><div class="co-title">坑：Redis 挂了怎么办？这两种取舍不一样</div>
+  <p>鉴权需要读 Key 元数据，Redis 不可用时无法确认身份，只能返回 503 <code class="inline">gateway_busy</code>；而限流检查失败时选择<b>放行</b>——故障出在网关自己的依赖上，不该让所有已通过鉴权的请求都被拒。两处都在 <code class="inline">ApiKeyAuthFilter</code> 里，注释写明了理由。</p></div>
+
+  <div class="quiz">
+    <div class="q-item" data-answer="1">
+      <div class="q-text"><span class="q-no">Q4</span>某 Key 配置 5 QPS，用 30 路并发同时打过来，为什么通常只放行 5~6 个？</div>
+      <button class="q-opt">因为 Tomcat 默认只有 5 个线程</button>
+      <button class="q-opt">桶初始是满的（5 个），一次突发扣完后只能靠时间慢慢补，几百毫秒内补不到 1 个</button>
+      <button class="q-opt">因为脚本把 QPS 当成了总请求数上限</button>
+      <div class="q-feedback">正确。桶容量 = QPS = 5，初始满桶；30 个请求几乎同时到达，只能扣出 5 个。之后每秒补 5 个，所以第 6 个可能刚好赶上补充边界。集成测试的断言是 <code class="inline">ok &gt;= 5 &amp;&amp; ok &lt;= 6</code>。</div>
+    </div>
+  </div>
+
+  <div class="section-summary"><h4>📌 第 7 章小结</h4><ul>
+    <li>Key 只存 SHA-256 摘要；Redis 是读路径，MySQL 是恢复来源。</li>
+    <li>生命周期四件事：签发、改限额/启停、吊销、列表（永不回显明文）。</li>
+    <li>令牌桶整段放进 Lua 保证原子；时间取 Redis 服务端，避免多实例时钟漂移。</li>
+  </ul></div>
+</section>
+
+<!-- ============ 第 8 章 ============ -->
+<section class="chapter" id="ch8">
+  <div class="chapter-head">
+    <div class="chapter-no ch-no-8">08</div>
+    <div><h2>用量统计与可观测性：不拖慢主链路</h2>
+      <p class="guide">本章目标：理解"一条请求一行记录"的语义、异步批量落库的取舍，以及 P95 为什么不放在 SQL 里算。</p></div>
+  </div>
+
+  <p>一次请求无论是成功、失败还是被调用方取消，都只记<strong>一行</strong> <code class="inline">usage_record</code>。字段设计里有几个刻意的选择：<code class="inline">status</code> 区分 <code class="inline">success</code> / <code class="inline">failed</code> / <code class="inline">cancelled</code>；<code class="inline">usage_source</code> 区分 <code class="inline">provider</code>（上游返回的真实 Token 数）/ <code class="inline">estimated</code>（按字符估算）/ <code class="inline">none</code>；<code class="inline">endpoint</code> 区分 <code class="inline">chat</code> 与 <code class="inline">embeddings</code>；<code class="inline">first_token_ms</code> 只在流式成功时非空。</p>
+
+  <div class="codewrap" id="cb-usage"><div class="code-head"><span class="dot" style="background:#f87171"></span><span class="dot" style="background:#fbbf24"></span><span class="dot" style="background:#34d399"></span><span class="fname">usage/UsageRecorder.java · 入队不阻塞、定时批量写出</span></div>
+<pre class="code">    /** 记录一次请求。队列满时丢弃并计数，绝不阻塞请求线程。指标在这里打点，所以即使明细被丢弃，请求数也不会少算。 */
+    public void record(UsageRecord record) {
+        metrics.requestCompleted(record);
+        if (!queue.offer(record)) {
+            long lost = dropped.incrementAndGet();
+            metrics.usageDropped();
+            if (lost == 1 || lost % 1000 == 0) {
+                log.warn("usage queue full, dropped {} record(s) so far", lost);
+            }
+        }
+    }
+
+    /** 立即把队列里的记录全部写出（测试和关闭时使用）。 */
+    public void flush() {
+        List&lt;UsageRecord&gt; batch = new ArrayList&lt;&gt;();
+        while (queue.drainTo(batch, batchSize) &gt; 0) {
+            save(batch);
+            batch.clear();
+        }
+    }</pre></div>
+
+  <p>写库由独立的 <code class="inline">usage-flusher</code> 单线程完成：每 500ms 或攒够 200 条就批量插入。队列有上限（10000），满了就丢弃并计数，<strong>但绝不阻塞请求线程</strong>。代价写得很清楚：进程崩溃时最多丢队列里那部分记录；换来的是数据库抖动完全不影响转发。</p>
+
+  <div class="callout co-find"><div class="co-title">P95 为什么在 Java 里算？</div>
+  <p>MySQL 8 求分组百分位要套窗口函数，SQL 又长又难读。实现改成两步：先用 <code class="inline">GROUP BY</code> 拿到每组的 <code class="inline">AVG(first_token_ms)</code>；再对"有首字记录"的分组拉一次明细，在 Java 里排序后用<strong>最近秩法</strong>取第 ⌈0.95×n⌉ 个。数据量再大就应该上按小时的预聚合表——这是留在注释里的演进方向。</p></div>
+
+  <div class="tbl-wrap"><table class="doc">
+    <tr><th>指标（Micrometer → /actuator/prometheus）</th><th>含义</th><th>为什么需要</th></tr>
+    <tr><td><code class="inline">gateway_requests_total{endpoint, provider, model, status}</code></td><td>按接口、实际供应商、虚拟模型、结果计数</td><td>压测时能把 429 / 502 / 成功拆开看</td></tr>
+    <tr><td><code class="inline">gateway_first_token_seconds{provider}</code></td><td>首字延迟直方图</td><td>JMeter 看不到网关侧的首字延迟</td></tr>
+    <tr><td><code class="inline">gateway_usage_dropped_total</code></td><td>队列满被丢弃的记录数</td><td>大于 0 说明落库跟不上</td></tr>
+  </table></div>
+
+  <div class="callout co-note"><div class="co-title">指标打点为什么放在 <code class="inline">UsageRecorder.record</code> 里？</div>
+  <p>因为一条请求只经过那里一次，天然不会重复计数；即使这条明细随后被丢弃，请求数也不会少算。<code class="inline">gateway_usage_dropped_total</code> 还在构造器里先注册成 0——Prometheus 里"从未出现"和"一直是 0"是两回事，按名字配置的告警规则遇到前者会漏掉。</p></div>
+
+  <div class="section-summary"><h4>📌 第 8 章小结</h4><ul>
+    <li>一行一次请求，status / usage_source / endpoint 表达三类事实。</li>
+    <li>入队非阻塞 + 单线程批量 + 队列上限，是"不拖慢主链路"的完整方案。</li>
+    <li>P95 用最近秩法在 Java 算；三类指标暴露在 Prometheus 端点。</li>
+  </ul></div>
+</section>
+
+<!-- ============ 第 9 章 ============ -->
+<section class="chapter" id="ch9">
+  <div class="chapter-head">
+    <div class="chapter-no ch-no-9">09</div>
+    <div><h2>向量化接口：一次"骨架复用"的检验</h2>
+      <p class="guide">本章目标：看新增的 /v1/embeddings 是如何在不复制鉴权/限流/路由的前提下接进来的。</p></div>
+  </div>
+
+  <p>项目后来加了 <code class="inline">POST /v1/embeddings</code>（文本向量化）。它没有新写一套鉴权或限流——<code class="inline">ApiKeyAuthFilter</code> 作用于 <code class="inline">/v1/**</code>，新接口天然被覆盖；路由也用同一个 <code class="inline">ModelRouter</code>；候选循环、熔断、用量记账与对话接口同构，差别只有三点。</p>
+
+  <div class="tbl-wrap"><table class="doc">
+    <tr><th>对比项</th><th>/v1/chat/completions</th><th>/v1/embeddings</th></tr>
+    <tr><td>上游路径</td><td><code class="inline">{baseUrl}/chat/completions</code></td><td><code class="inline">{baseUrl}/embeddings</code></td></tr>
+    <tr><td>流式</td><td>支持 SSE</td><td>永远非流式</td></tr>
+    <tr><td>请求字段</td><td>读 model / messages / stream / stream_options</td><td>读 model / input（字符串或字符串数组）</td></tr>
+    <tr><td>usage</td><td>prompt + completion</td><td>通常只有 prompt；拿不到就按输入文本估算</td></tr>
+    <tr><td>记账</td><td><code class="inline">endpoint=chat</code>，流式才有首字延迟</td><td><code class="inline">endpoint=embeddings</code>，<code class="inline">stream=false</code></td></tr>
+  </table></div>
+
+  <div class="callout co-find"><div class="co-title">这个接口最能说明"边界在哪里"</div>
+  <p>能复用，是因为 embeddings 和 chat 在网关眼里都只是"一次 POST 到某个 OpenAI 兼容路径、拿回 JSON 或 SSE"。不能完全复用，是因为两者的请求校验、usage 语义和记账字段不同。所以做法是：<em>共享横切能力（鉴权/限流/路由/熔断/记账队列），各自实现解析与中继循环</em>。这比"抽一个万能 Handler"更直白，也不会为了将来可能的第三种接口提前复杂化。</p></div>
+
+  <div class="section-summary"><h4>📌 第 9 章小结</h4><ul>
+    <li>过滤器按路径前缀生效，新 <code class="inline">/v1/*</code> 接口自动获得鉴权与限流。</li>
+    <li>复用的是横切能力；解析与中继循环各自一份，避免过度抽象。</li>
+    <li>向量化的 usage 以 prompt 为主，缺失时估算并标记来源。</li>
+  </ul></div>
+</section>
+
+<!-- ============ 第 10 章 ============ -->
+<section class="chapter" id="ch10">
+  <div class="chapter-head">
+    <div class="chapter-no ch-no-10">10</div>
+    <div><h2>三个框架层易错点：都是踩出来的</h2>
+      <p class="guide">本章目标：这三个坑在任何 "Spring MVC + 异步 + 流式" 的项目里都会遇到，值得单独记。</p></div>
+  </div>
+
+  <div class="tbl-wrap"><table class="doc">
+    <tr><th>现象</th><th>根因</th><th>解法</th></tr>
+    <tr class="hl-row"><td>流式结束后报 <code class="inline">NoResourceFoundException: v1/chat/completions</code></td><td>方法声明为 <code class="inline">Object</code>，Spring 按声明类型选处理器，被"模型属性"处理器认领，转而按路径渲染视图</td><td><code class="inline">@GatewayAsyncResult</code> + 自定义 <code class="inline">PolymorphicAsyncResultHandler</code>，插到处理器列表首位，按运行时类型委托</td></tr>
+    <tr><td>调用方断开后日志出现 ERROR 级"未处理异常"和堆栈</td><td>写响应失败的 <code class="inline">IOException</code> 在异步分发时被重新抛给异常处理器，落入兜底 500 分支</td><td>专门处理 <code class="inline">AsyncRequestNotUsableException</code> / <code class="inline">IOException</code>，只记 debug；中继侧主动 <code class="inline">complete</code></td></tr>
+    <tr><td>管理接口的 <code class="inline">@ExceptionHandler</code> 返回 void 后仍报视图错误</td><td>Spring 对 void 返回值会按请求路径推导视图名并尝试渲染</td><td>返回 <code class="inline">ResponseEntity&lt;Void&gt;</code>（"请求已处理"），body 手动写 JSON</td></tr>
+    <tr><td>验证配置档里的供应商列表出现 <code class="inline">id=null</code></td><td>列表属性在不同配置来源之间是整体替换，不按下标合并</td><td>整份列表写在同一个来源（<code class="inline">application-smoke.yml</code> 给完整路由表）</td></tr>
+  </table></div>
+
+  <div class="callout co-pitfall"><div class="co-title">还有一个更隐蔽的：错误体为什么手动写、不走内容协商</div>
+  <p>流式请求的 <code class="inline">Accept</code> 是 <code class="inline">text/event-stream</code>。如果错误响应交给内容协商，Spring 会因为找不到能写 <code class="inline">application/json</code> 的转换器而拒绝写出。所以 <code class="inline">GlobalExceptionHandler</code> 直接向 <code class="inline">HttpServletResponse</code> 写 JSON，再返回一个没有 body 的 <code class="inline">ResponseEntity</code>：对象已经写了，标记"已处理"即可。</p></div>
+
+  <details class="deep"><summary>🤔 为什么把自定义处理器插到"首位"？</summary><div class="deep-body">
+    <p>Spring 遍历处理器列表，第一个 <code class="inline">supportsReturnType</code> 返回 true 的就负责处理。<code class="inline">ModelAttributeMethodProcessor</code> 对几乎所有类型都返回 true（它把返回值当模型属性），所以自定义处理器必须排在它之前。项目里用 <code class="inline">MvcReturnValueConfig</code> 的 <code class="inline">@PostConstruct</code> 把它插到第 0 位。</p>
+  </div></details>
+
+  <div class="section-summary"><h4>📌 第 10 章小结</h4><ul>
+    <li>返回值类型决定处理器；异步 + 多态返回要自己分派。</li>
+    <li>异常处理器返回 <code class="inline">ResponseEntity</code> 而不是 void，避免视图渲染。</li>
+    <li>列表配置跨来源不合并；错误体手动写，绕开内容协商。</li>
+  </ul></div>
+</section>
+
+<!-- ============ 第 11 章 ============ -->
+<section class="chapter" id="ch11">
+  <div class="chapter-head">
+    <div class="chapter-no ch-no-2">11</div>
+    <div><h2>怎么验证它真的能用</h2>
+      <p class="guide">本章目标：知道这个项目用什么手段证明自己，以及每类测试覆盖什么。</p></div>
+  </div>
+
+  <div class="tbl-wrap"><table class="doc">
+    <tr><th>层次</th><th>手段</th><th>覆盖</th></tr>
+    <tr><td>单元</td><td><code class="inline">ChatRequestParserTest</code>（4）、<code class="inline">TokenEstimatorTest</code>（1）</td><td>请求校验、字段保留、估算口径</td></tr>
+    <tr><td>组件 + 真实依赖</td><td><code class="inline">TokenBucketRateLimiterTest</code>（2，需 Redis）、<code class="inline">JdbcUsageStoreTest</code>（2，需 MySQL，没有则跳过）</td><td>令牌桶突发与多桶隔离；schema 可重复执行、动态分组、P95</td></tr>
+    <tr><td>端到端</td><td><code class="inline">GatewayIntegrationTest</code>（16，随机端口 + <code class="inline">MockUpstream</code>）</td><td>透传与模型名改写、故障转移、首字超时、4xx 透传、断开取消且只记一次、流式中断、限流、鉴权、404、熔断、用量、向量化、首帧 error、Key 生命周期、熔断管理</td></tr>
+    <tr><td>部署后验证</td><td><code class="inline">scripts/verify_gateway.py</code>（24 项）</td><td>对运行中的网关做黑盒检查，含限流验收（10 QPS / 50 并发 ≤ 11 个 200）、100 次请求 Token 对账、Prometheus 端点</td></tr>
+    <tr><td>兼容性</td><td><code class="inline">scripts/sdk_compat_check.py</code>（5 项）</td><td>官方 <code class="inline">openai</code> SDK 只改 base_url / api_key 即可调用，错误体也能被 SDK 解析</td></tr>
+  </table></div>
+
+  <p>README 里记录了 2026-12-14 的一次真实联调：用通义千问（DashScope 兼容模式）走了非流式与流式各一次，均由 <code class="inline">dashscope</code> 供应商接手，用量落库 2 条，Token 数（33 / 5）与供应商返回一致，流式首字延迟 P95 = 305 ms。这类"真实供应商的一次成功"很重要——模拟上游证明了逻辑，真实联调证明了协议兼容性。</p>
+
+  <div class="callout co-takeaway"><div class="co-title">面试时怎么讲"测过"</div>
+  <p>不要说"写了测试"，要说清分层：<em>单元测试管规则（校验/估算）、组件测试用真实 Redis/MySQL 管依赖行为、端到端用模拟上游管整条链路、部署后用脚本做黑盒验收</em>。再补一句取舍：MySQL 测试在没配置密码时会跳过而不是让构建失败——保证别人 clone 下来能直接跑。</p></div>
+
+  <div class="section-summary"><h4>📌 第 11 章小结</h4><ul>
+    <li>25 个测试分三层；24 项黑盒检查覆盖验收标准。</li>
+    <li>依赖缺失时跳过而非失败，保证可移植。</li>
+    <li>模拟上游证明逻辑，真实供应商联调证明兼容。</li>
+  </ul></div>
+</section>
+
+<!-- ============ 第 12 章 ============ -->
+<section class="chapter" id="ch12">
+  <div class="chapter-head">
+    <div class="chapter-no ch-no-9">12</div>
+    <div><h2>面试题与参考回答</h2>
+      <p class="guide">每道题都能在本项目的代码里找到落点；回答建议先给结论，再说取舍。</p></div>
+  </div>
+
+  <details class="deep"><summary>1. 为什么故障转移只能在"第一个数据块"之前？</summary><div class="deep-body">
+    <p>HTTP 响应是"先发状态行和头，再发 body"。状态码在第一次写出时就定了。如果在流出数据之后再换供应商：要么重发全部内容（调用方会收到重复前缀），要么接着另一家的内容往下写（两段回答拼接）。所以代码里用 <code class="inline">committed</code> 标志划界：首字前失败 → 记熔断、换下一候选；首字后中断 → 只能发一条 <code class="inline">stream_interrupted</code> 错误事件再结束。</p>
+  </div></details>
+
+  <details class="deep"><summary>2. SseEmitter 的线程模型是怎样的？为什么 Tomcat 线程不被阻塞？</summary><div class="deep-body">
+    <p>控制器创建 <code class="inline">SseEmitter</code> 就返回，Spring 把它登记为异步请求，Tomcat 线程回到线程池。真正的上游调用与逐行推送在 <code class="inline">relayPool</code> 的线程里做；首字超时、心跳、空闲检测在 <code class="inline">gateway-scheduler</code> 上调度。因此 Tomcat 的 200 个线程只负责"接入"和"写出由容器完成的响应"，长连接不会耗尽它们。</p>
+  </div></details>
+
+  <details class="deep"><summary>3. 三类超时各防什么？首字看门狗怎么实现的？</summary><div class="deep-body">
+    <p>连接超时防 TCP 建连卡死；首字超时防"连上了但一直不吐数据"（LLM 场景常见），超时即换供应商；空闲超时防"流到一半不再有数据"，此时已提交，只能中断。看门狗是 <code class="inline">scheduler.schedule(...)</code> 的任务，到点检查 <code class="inline">!committed &amp;&amp; !finished</code>，成立就置 <code class="inline">firstTokenTimedOut</code> 并 <code class="inline">cancelUpstream</code>。</p>
+  </div></details>
+
+  <details class="deep"><summary>4. 调用方断开时，网关怎么知道？为什么要取消上游？</summary><div class="deep-body">
+    <p>以写失败为准：对端关闭连接后，下一次 <code class="inline">emitter.send</code> 会抛 IO 异常；心跳写失败同理；此外容器还会触发 <code class="inline">onCompletion/onError/onTimeout</code> 回调。感知后立即 <code class="inline">cancelUpstream</code>：取消挂起的 <code class="inline">CompletableFuture</code>、关闭响应流。两个收益：不再为一个没人接收的流付费，也尽早释放中继线程。</p>
+  </div></details>
+
+  <details class="deep"><summary>5. 同一个接口要返回 SseEmitter 或 DeferredResult，Spring 为什么不支持？怎么解决？</summary><div class="deep-body">
+    <p>Spring MVC 按<strong>方法声明的返回类型</strong>选择返回值处理器（<code class="inline">supportsReturnType</code>）。声明为 <code class="inline">Object</code> 时两个处理器都不认领，最后被"模型属性"处理器当成模型、按路径渲染视图。解决：自定义 <code class="inline">HandlerMethodReturnValueHandler</code>，只接管标注了 <code class="inline">@GatewayAsyncResult</code> 的方法，再按<em>运行时类型</em>委托给 Spring 自己的 SseEmitter / DeferredResult / HttpEntity 处理器，并注册到列表首位。</p>
+  </div></details>
+
+  <details class="deep"><summary>6. 为什么 <code class="inline">@ExceptionHandler</code> 要返回 <code class="inline">ResponseEntity&lt;Void&gt;</code> 而不是 void？</summary><div class="deep-body">
+    <p>返回 void 时 Spring 认为"没有返回值需要写"，会走默认视图渲染逻辑，按请求路径推导视图名，找不到就报错。返回 <code class="inline">ResponseEntity</code> 会让框架标记"请求已处理"，不再尝试渲染。项目里 body 已经手动写进 <code class="inline">HttpServletResponse</code>（绕开内容协商，见第 10 章），所以返回一个空的 200/4xx/5xx 就够。</p>
+  </div></details>
+
+  <details class="deep"><summary>7. 熔断器为什么按供应商计数？为什么不做同供应商重试？</summary><div class="deep-body">
+    <p>熔断保护的是"到某家供应商的链路"，与调用方和模型无关，所以按 <code class="inline">provider.id</code> 计数，所有调用方共享这个判断。不做同供应商重试：429 说明对方在限流、5xx 说明对方在故障，立刻重试只会加重对方压力并延长自己的响应；直接切到下一个候选，本身就是更有效的重试。</p>
+  </div></details>
+
+  <details class="deep"><summary>8. 令牌桶为什么必须用 Lua？为什么时间取 Redis 的 TIME？</summary><div class="deep-body">
+    <p>"读-补-判-扣-写"五步如果拆成多条命令，并发请求会读到同一个旧值而超发；Lua 在 Redis 里单线程执行，整段原子。时间取 <code class="inline">redis.call('TIME')</code> 是为了多实例一致：各机器时钟有漂移时，用各自主机时间会导致同一秒内被多算或少算；以 Redis 为唯一时间源就没有这个问题。</p>
+  </div></details>
+
+  <details class="deep"><summary>9. 桶容量为什么等于 QPS？5 QPS 的 Key 为什么 30 并发只放行 5~6 个？</summary><div class="deep-body">
+    <p>容量=QPS 表示"最多允许 1 秒量的突发"，同时稳态被压在 QPS，不需要额外参数。30 个并发几乎同时到达时，桶里只有 5 个令牌，扣完就只能按每秒 5 个补充；请求在几百毫秒内结束，所以通常放行 5~6 个，其余 429。</p>
+  </div></details>
+
+  <details class="deep"><summary>10. API Key 为什么只存 SHA-256 摘要？为什么不用 bcrypt？</summary><div class="deep-body">
+    <p>Key 是 32 字节随机数，没有可被字典穷举的低熵空间，慢哈希没有收益；而鉴权在每次请求都要做，bcrypt 会直接变成延迟。SHA-256 摘要还正好可以当 Redis 的键，一次 <code class="inline">HGETALL</code> 完成查找。数据库泄露时，拿不到任何可用的明文 Key。</p>
+  </div></details>
+
+  <details class="deep"><summary>11. Key 存在 Redis 和 MySQL 两份，怎么保证一致？Redis 重启后怎么办？</summary><div class="deep-body">
+    <p>定位是"Redis 是可重建的读缓存，MySQL 是事实来源"。写操作两边都写（签发/改限额/吊销）；启动时先把配置预置项写入 Redis，再把 MySQL 全量重放到 Redis。Redis 丢失数据不会丢 Key，只是重启期间鉴权不可用。这里接受"短时间内的不一致"，因为用户可感知的只是个别请求 401/503，而不是数据损坏。</p>
+  </div></details>
+
+  <details class="deep"><summary>12. 用量统计怎么做到不影响主链路？队列满了怎么办？</summary><div class="deep-body">
+    <p>请求线程只做一次非阻塞 <code class="inline">queue.offer</code>；独立单线程每 500ms 批量插入（或攒够 200 条）。队列满时丢弃新记录并计数（<code class="inline">gateway_usage_dropped_total</code>），绝不阻塞。取舍是进程崩溃会丢尚未落库的部分——用量是辅助功能，可以接受；换来的是数据库再慢也不影响转发。</p>
+  </div></details>
+
+  <details class="deep"><summary>13. 上游用 200 + 首帧 error 表示失败，网关怎么处理？</summary><div class="deep-body">
+    <p>这是部分厂商的习惯：HTTP 200，但第一帧 SSE 内容就是 <code class="inline">{"error":{...}}</code>。项目在 <code class="inline">relayLines</code> 里判断：如果还没提交且首帧是 error 对象，就抛 <code class="inline">UpstreamErrorFrameException</code>，按"首字前失败"处理——取消上游、记熔断、换下一候选。这样调用方永远不会看到上游的错误帧。</p>
+  </div></details>
+
+  <details class="deep"><summary>14. 为什么 P95 在 Java 里算，而不是让 MySQL 算？</summary><div class="deep-body">
+    <p>MySQL 8 算分组百分位要写窗口函数（<code class="inline">PERCENT_RANK</code> 之类），SQL 长且难维护。项目先 <code class="inline">GROUP BY</code> 聚合出均值，再对"有首字记录"的分组拉明细，在 Java 里排序后用最近秩法取第 ⌈0.95n⌉ 个。数据量继续增长时，应该改成按小时预聚合的汇总表，而不是继续拉明细。</p>
+  </div></details>
+
+  <details class="deep"><summary>15. 这个网关的瓶颈在哪？要撑更高并发怎么办？</summary><div class="deep-body">
+    <p>瓶颈是中继线程池：每个进行中的请求占一个线程（<code class="inline">relay-threads=200</code>），池满直接 503。撑更高并发有三条路：换虚拟线程（Java 21 的 Loom，改动最小）、换 WebFlux 全异步、或把"长连接"和"上游调用"拆成两层（接入层只做转发）。另外每个请求至少一次 Redis 读（鉴权）+ 一次 Lua（限流），Redis 的往返延迟也是下限。</p>
+  </div></details>
+
+  <details class="deep"><summary>16. 如果部署多个实例，哪些状态需要重新考虑？</summary><div class="deep-body">
+    <p>限流：状态在 Redis，天然共享，正确；鉴权：Key 在 Redis，正确；用量：每个实例各自攒批、各自写库，不需要协调，只是 flush 时间不同；熔断：状态在每个实例的内存里（Resilience4j），不同实例可能对同一供应商判断不同——这是刻意的，熔断反映"本实例到供应商"的链路质量。要全局一致才需要额外的共享状态，代价是每次请求多一次远程调用。</p>
+  </div></details>
+
+  <div class="section-summary"><h4>📌 第 12 章小结</h4><ul>
+    <li>回答顺序：先给结论（一句话），再说为什么，最后补边界（什么情况下不适用）。</li>
+    <li>每个回答都能定位到类名或方法名，比背结论更可信。</li>
+    <li>主动说出取舍（线程模型、丢记录、按实例熔断），能体现真实动手经验。</li>
+  </ul></div>
+</section>
+
+<!-- ============ 词汇表 ============ -->
+<section class="chapter" id="glossary">
+  <div class="chapter-head">
+    <div class="chapter-no ch-no-9">附</div>
+    <div><h2>词汇表</h2><p class="guide">点开看一句话定义，以及它在本项目里的落点。</p></div>
+  </div>
+  <details class="gloss"><summary>SSE（Server-Sent Events）</summary><div class="gloss-body">服务器单向推送的事件流，格式是 <code class="inline">data: …</code> 加空行。本项目用它把上游的流式 token 原样转给调用方。</div></details>
+  <details class="gloss"><summary>虚拟模型名</summary><div class="gloss-body">调用方在 <code class="inline">model</code> 字段里填的名字（如 <code class="inline">general</code>），由 <code class="inline">ModelRouter</code> 映射到一组供应商候选。</div></details>
+  <details class="gloss"><summary>候选（Candidate）</summary><div class="gloss-body"><code class="inline">ModelRouter.Candidate(providerId, upstreamModel)</code>，表示"尝试哪家、把 model 改写成什么"。</div></details>
+  <details class="gloss"><summary>提交（committed）</summary><div class="gloss-body">网关已向调用方写出第一个数据块。此刻状态码定死为 200，不能再换供应商。</div></details>
+  <details class="gloss"><summary>首字延迟</summary><div class="gloss-body">从发出请求到收到第一个数据块的毫秒数，记录在 <code class="inline">first_token_ms</code>，并聚合出 P95。</div></details>
+  <details class="gloss"><summary>看门狗（watchdog）</summary><div class="gloss-body">调度器上的定时任务，到点检查是否超时；本项目有首字看门狗和周期性心跳两类。</div></details>
+  <details class="gloss"><summary>熔断器</summary><div class="gloss-body">统计最近调用失败率，超过阈值就"打开"，后续请求直接跳过该供应商，不产生网络请求。</div></details>
+  <details class="gloss"><summary>半开（HALF_OPEN）</summary><div class="gloss-body">熔断打开等待一段时间后的试探状态：放行少量请求，成功则关闭，失败则重新打开。</div></details>
+  <details class="gloss"><summary>令牌桶</summary><div class="gloss-body">按固定速率补令牌、每个请求扣一个的限流算法；本项目桶容量等于 QPS，状态放在 Redis。</div></details>
+  <details class="gloss"><summary>背压（backpressure）</summary><div class="gloss-body">下游处理不过来时的拒绝策略。这里体现为中继线程池无队列、满了直接 503，而不是排队到超时。</div></details>
+  <details class="gloss"><summary>摘要（digest）</summary><div class="gloss-body">Key 的 SHA-256 十六进制结果。Redis 键、MySQL 唯一索引都存它，不存明文。</div></details>
+  <details class="gloss"><summary>usage</summary><div class="gloss-body">OpenAI 响应里的 Token 用量对象（prompt / completion / total）；拿不到时按字符估算并标记 <code class="inline">estimated</code>。</div></details>
+  <details class="gloss"><summary>P95（最近秩法）</summary><div class="gloss-body">把样本排序后取第 ⌈0.95×n⌉ 个值。比插值法简单，结果一定是样本中的真实值。</div></details>
+  <details class="gloss"><summary>DeferredResult</summary><div class="gloss-body">Spring MVC 的异步返回值载体：控制器先返回它，稍后由别的线程 <code class="inline">setResult</code>。</div></details>
+</section>
+
+<footer>
+  <span>ai-gateway · 互动式学习文档（单文件，离线可用）</span>
+  <span>代码取自仓库当前版本 · 生成于 2026-12-14</span>
+</footer>
+</article>
+</main>
+</div>
+
+<button class="totop" id="totop" title="回到顶部">↑</button>
+
+<div id="line-hint" class="hidden" aria-hidden="true">
+  <div class="lh-head"><span class="lh-file"></span><span class="lh-line"></span></div>
+  <div class="lh-code"></div>
+  <div class="lh-explain"></div>
+</div>
+
+<script>
+/* ===== Java 语法高亮（占位符方案：字符串/数字/关键字/函数/注解各自占位，最后统一还原，防正则互污染） ===== */
+(function(){
+  var KW = /\b(public|private|protected|static|final|abstract|class|interface|enum|record|extends|implements|new|null|true|false|this|super|return|if|else|for|while|do|switch|case|default|break|continue|try|catch|finally|throw|throws|synchronized|volatile|transient|instanceof|import|package|void|int|long|double|float|boolean|char|byte|short|var|yield|assert)\b/g;
+  var pres = document.querySelectorAll('pre.code');
+  for (var i = 0; i < pres.length; i++) {
+    var pre = pres[i];
+    var code = pre.textContent.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    var lines = code.split('\n');
+    var out = [];
+    for (var j = 0; j < lines.length; j++) {
+      var line = lines[j];
+      var strs = [], nums = [], kws = [], fns = [], dcs = [];
+      /* ① 字符串 → 占位符（先做，避免 // 被当成字符串里的注释） */
+      var core = line.replace(/'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"/g, function(m){
+        strs.push(m);
+        return '\u0001S' + new Array(strs.length).join('A') + '\u0002';
+      });
+      /* ② 注释：整行 /* 或 * 开头；否则取 // 之后的部分 */
+      var cmt = '';
+      var t = core.replace(/^\s+/, '');
+      if (t.indexOf('/*') === 0 || t.indexOf('*') === 0) {
+        cmt = core; core = '';
+      } else {
+        var cidx = core.indexOf('//');
+        if (cidx >= 0) { cmt = core.slice(cidx); core = core.slice(0, cidx); }
+      }
+      /* ③ 数字 → 占位符 */
+      core = core.replace(/\b\d+(?:\.\d+)?\b/g, function(m){
+        nums.push(m);
+        return '\u0001N' + new Array(nums.length).join('A') + '\u0002';
+      });
+      /* ④ 关键字 → 占位符 */
+      core = core.replace(KW, function(m){
+        kws.push(m);
+        return '\u0001K' + new Array(kws.length).join('A') + '\u0002';
+      });
+      /* ⑤ 函数调用 → 占位符 */
+      core = core.replace(/\b([A-Za-z_]\w*)(?=\s*\()/g, function(m){
+        fns.push(m);
+        return '\u0001F' + new Array(fns.length).join('A') + '\u0002';
+      });
+      /* ⑥ 注解 → 占位符 */
+      core = core.replace(/(@[A-Za-z_]\w*)/g, function(m){
+        dcs.push(m);
+        return '\u0001D' + new Array(dcs.length).join('A') + '\u0002';
+      });
+      /* ⑦ 统一还原 */
+      core = core.replace(/\u0001S(A*)\u0002/g, function(m, a){ return '<span class="st">' + strs[a.length] + '</span>'; })
+                 .replace(/\u0001N(A*)\u0002/g, function(m, a){ return '<span class="nu">' + nums[a.length] + '</span>'; })
+                 .replace(/\u0001K(A*)\u0002/g, function(m, a){ return '<span class="kw">' + kws[a.length] + '</span>'; })
+                 .replace(/\u0001F(A*)\u0002/g, function(m, a){ return '<span class="fn">' + fns[a.length] + '</span>'; })
+                 .replace(/\u0001D(A*)\u0002/g, function(m, a){ return '<span class="dc">' + dcs[a.length] + '</span>'; });
+      var html = cmt ? '<span class="cm">' + cmt + '</span>' : '';
+      out.push('<span class="cline" data-line="' + (j + 1) + '"><span class="ln">' + (j + 1) + '</span>' + core + html + '</span>');
+    }
+    pre.innerHTML = out.join('');
+  }
+})();
+
+/* ===== 阅读进度条 + 回到顶部 ===== */
+(function(){
+  var bar = document.getElementById('progress');
+  function upd(){
+    var h = document.documentElement;
+    var max = h.scrollHeight - h.clientHeight;
+    var p = max > 0 ? (h.scrollTop / max) * 100 : 0;
+    bar.style.width = p + '%';
+    var t = document.getElementById('totop');
+    if (h.scrollTop > 600) { t.classList.add('show'); } else { t.classList.remove('show'); }
+  }
+  window.addEventListener('scroll', upd, {passive:true});
+  upd();
+  document.getElementById('totop').addEventListener('click', function(){ window.scrollTo({top:0, behavior:'smooth'}); });
+})();
+
+/* ===== 侧边目录滚动高亮 ===== */
+(function(){
+  var links = document.querySelectorAll('.toc a');
+  var map = {};
+  for (var i = 0; i < links.length; i++) {
+    map[links[i].getAttribute('href').slice(1)] = links[i];
+  }
+  var sections = document.querySelectorAll('section.chapter, header.hero');
+  function spy(){
+    var pos = window.scrollY + 120;
+    var cur = null;
+    for (var i = 0; i < sections.length; i++) {
+      if (sections[i].offsetTop <= pos) { cur = sections[i].id; }
+    }
+    for (var k in map) {
+      if (map.hasOwnProperty(k)) { map[k].classList.toggle('active', k === cur); }
+    }
+  }
+  window.addEventListener('scroll', spy, {passive:true});
+  spy();
+})();
+
+/* ===== 小测验 ===== */
+(function(){
+  var items = document.querySelectorAll('.q-item');
+  for (var i = 0; i < items.length; i++) {
+    (function(item){
+      var opts = item.querySelectorAll('.q-opt');
+      var answer = parseInt(item.getAttribute('data-answer'), 10);
+      var fb = item.querySelector('.q-feedback');
+      for (var j = 0; j < opts.length; j++) {
+        (function(opt, idx){
+          opt.addEventListener('click', function(){
+            if (item.classList.contains('done')) { return; }
+            item.classList.add('done');
+            for (var k = 0; k < opts.length; k++) { opts[k].disabled = true; }
+            if (idx === answer) { opt.classList.add('correct'); } else { opt.classList.add('wrong'); opts[answer].classList.add('correct'); }
+            fb.classList.add('show');
+          });
+        })(opts[j], j);
+      }
+    })(items[i]);
+  }
+})();
+
+/* ===== 逐行解释：悬停高亮 + 右侧面板 ===== */
+var LINE_EXPLAIN = {
+  'cb-controller':{
+    1:"标记：这个方法按运行时的实际类型分派返回值",
+    2:"OpenAI 兼容路径，只接收 JSON",
+    3:"返回 Object：流式与非流式共用这一个方法",
+    4:"取过滤器放进 request 的调用方记录",
+    5:"取本次请求的 ID（响应头和错误体都会带）",
+    6:"解析并校验请求体，只读懂 4 个字段",
+    7:"虚拟模型名映射成有序候选",
+    8:"没有路由就是 404 model_not_found",
+    9:"空行",
+    10:"try：中继线程池可能已满",
+    11:"非流式？",
+    12:"异步超时 = 上游总超时 + 5 秒缓冲，让网关先超时",
+    13:"创建异步结果容器",
+    14:"超时后交给统一错误处理，返回 504",
+    15:"把活交给中继线程池，Tomcat 线程马上释放",
+    16:"try：",
+    17:"中继线程拿到完整响应后设置结果",
+    18:"捕获运行时异常",
+    19:"异常也作为结果交回容器，由异常处理器统一输出",
+    20:"结束 try",
+    21:"结束 execute 的 lambda",
+    22:"此刻返回，响应稍后才由中继线程写出",
+    23:"结束非流式分支",
+    24:"流式：创建带“供应商响应头”能力的 emitter",
+    25:"同样交给中继线程池去读取与推送",
+    26:"立刻返回，之后逐块推送",
+    27:"池满（AbortPolicy 抛出的拒绝）",
+    28:"记一条告警",
+    29:"返回 503 gateway_busy，而不是排队",
+    30:"结束 try",
+    31:"方法结束",
+  },
+  'cb-sync':{
+    1:"按配置顺序尝试候选",
+    2:"记住最后考虑的候选，失败记账时归属它",
+    3:"取该供应商的 HTTP 封装",
+    4:"熔断器是否放行？",
+    5:"记录被跳过的原因",
+    6:"当前熔断状态（CLOSED/OPEN/…）",
+    7:"记成“被跳过”的失败",
+    8:"直接换下一个候选，不产生网络请求",
+    9:"结束 if",
+    10:"本次上游调用的计时起点",
+    11:"准备失败描述变量",
+    12:"try：",
+    13:"同步调用上游（请求自带整体超时）",
+    14:"请求体：只改 model；非流式不会补 stream_options",
+    15:"上游状态码",
+    16:"2xx？",
+    17:"本次调用耗时",
+    18:"熔断器记一次成功",
+    19:"解析上游 usage，缺失则按字符估算",
+    20:"记一行成功用量",
+    21:"耗时字段",
+    22:"打日志：调用方、模型、供应商、状态、耗时",
+    23:"日志参数续行",
+    24:"构造 200 响应",
+    25:"内容类型",
+    26:"X-Request-Id 便于对日志",
+    27:"X-Gateway-Provider 告诉调用方是谁接的",
+    28:"响应体原样返回，一个字节都不改",
+    29:"结束 2xx 分支",
+  },
+  'cb-commit':{
+    1:"注释：提交之后不能再切换供应商",
+    2:"方法签名：当前供应商 + 本次尝试起点",
+    3:"置“已提交”（volatile，心跳线程也要读）",
+    4:"记下首字耗时",
+    5:"最后一个数据块的时间",
+    6:"最后一次写出的时间",
+    7:"首字看门狗还在？",
+    8:"取消它，已经没有意义",
+    9:"结束 if",
+    10:"熔断器记一次成功",
+    11:"注释：响应头此刻还没真正写出",
+    12:"emitter 支持写供应商头？",
+    13:"写入真实供应商 id",
+    14:"结束 if",
+    15:"心跳间隔",
+    16:"启动周期任务：心跳 + 空闲检查",
+    17:"日志：首字延迟",
+    18:"日志参数续行",
+    19:"方法结束",
+  },
+  'cb-breaker':{
+    1:"构造：一套配置，多个熔断器",
+    2:"取出熔断配置",
+    3:"从默认配置开始定制",
+    4:"按调用次数统计，而不是按时间窗口",
+    5:"窗口大小（默认 10）",
+    6:"至少这么多次调用才评估失败率",
+    7:"失败率阈值（默认 50%）",
+    8:"打开后等待多久转入半开",
+    9:"半开状态最多放行几个试探",
+    10:"到点自动从 OPEN 转 HALF_OPEN",
+    11:"构建配置",
+    12:"注册表按供应商 id 懒创建熔断器",
+    13:"构造结束",
+    14:"空行",
+    15:"取某供应商的熔断器",
+    16:"不存在则自动创建",
+    17:"方法结束",
+    18:"空行",
+    19:"注释：放行 = 获得一次调用许可",
+    20:"尝试获得许可",
+    21:"原子地申请一个许可，打开时返回 false",
+    22:"方法结束",
+  },
+  'cb-lua':{
+    1:"桶的键名",
+    2:"每秒补充的令牌数（QPS）",
+    3:"桶容量（也是 QPS）",
+    4:"键的过期时间",
+    5:"空行",
+    6:"取 Redis 服务端时间：秒 + 微秒",
+    7:"统一换算成微秒",
+    8:"空行",
+    9:"读桶状态：令牌数与上次访问时间",
+    10:"当前令牌数",
+    11:"上次访问的微秒时间",
+    12:"新桶？（字段不存在）",
+    13:"初始装满",
+    14:"以现在为时间基准",
+    15:"结束 if",
+    16:"空行",
+    17:"注释：按流逝时间补充",
+    18:"流逝了多少微秒",
+    19:"有流逝才需要补",
+    20:"补 tokens，但不超过容量（连续补充，不是整秒跳变）",
+    21:"结束 if",
+    22:"空行",
+    23:"默认结果：拒绝",
+    24:"够一个令牌？",
+    25:"扣掉一个",
+    26:"放行",
+    27:"结束 if",
+    28:"空行",
+    29:"写回桶状态",
+    30:"续期：长期不来的桶会被自动清理",
+    31:"1=放行，0=拒绝",
+  },
+  'cb-usage':{
+    1:"注释：不阻塞请求线程；指标前移，丢弃也不少算请求",
+    2:"记录一次请求",
+    3:"先打指标：请求数按接口/供应商/模型/结果计数",
+    4:"尝试入队（队列有上限）",
+    5:"满了：丢弃计数 +1",
+    6:"丢弃指标 +1，便于告警",
+    7:"只在第一次与每 1000 次时告警，避免刷日志",
+    8:"告警日志",
+    9:"结束 if",
+    10:"结束 if",
+    11:"结束方法",
+    12:"空行",
+    13:"注释：测试与关闭时立即写出",
+    14:"flush 入口",
+    15:"临时批次",
+    16:"每次最多取 batchSize 条，循环到队列空",
+    17:"批量写入存储",
+    18:"清空复用同一列表",
+    19:"结束 while",
+    20:"结束方法",
+  },
+};
+(function(){
+  var hint = document.getElementById('line-hint');
+  if (!hint) { return; }
+  var fEl = hint.querySelector('.lh-file'), nEl = hint.querySelector('.lh-line'),
+      cEl = hint.querySelector('.lh-code'), xEl = hint.querySelector('.lh-explain');
+  var cur = null, locked = false;
+
+  function plainText(lineEl){
+    var c = lineEl.cloneNode(true);
+    var ln = c.querySelector('.ln'); if (ln) { ln.remove(); }
+    return c.textContent;
+  }
+  function show(lineEl){
+    if (cur && cur !== lineEl) { cur.classList.remove('active'); }
+    cur = lineEl;
+    lineEl.classList.add('active');
+    var pre = lineEl.closest('pre.code');
+    var wrap = pre ? pre.closest('.codewrap') : null;
+    var bid = wrap ? wrap.id : '';
+    var ln = parseInt(lineEl.getAttribute('data-line'), 10);
+    var exp = (LINE_EXPLAIN[bid] || {})[ln];
+    fEl.textContent = wrap ? ((wrap.querySelector('.fname') || {}).textContent || '') : '';
+    nEl.textContent = '第 ' + ln + ' 行';
+    cEl.textContent = plainText(lineEl);
+    xEl.innerHTML = exp ? exp : '<span class="lh-tip">这一行是结构行（括号/空行），没有单独解释。</span>';
+    hint.classList.remove('hidden');
+  }
+  function hide(){
+    if (locked) { return; }
+    if (cur) { cur.classList.remove('active'); cur = null; }
+    hint.classList.add('hidden');
+  }
+  document.addEventListener('mouseover', function(e){
+    var cl = e.target.closest ? e.target.closest('.cline') : null;
+    if (cl) { show(cl); return; }
+    if (!hint.contains(e.target)) { hide(); }
+  });
+  document.addEventListener('click', function(e){
+    var cl = e.target.closest ? e.target.closest('.cline') : null;
+    if (cl) { locked = !locked; show(cl); return; }
+    if (!hint.contains(e.target)) { locked = false; hide(); }
+  });
+})();
+
+</script>
+</body>
+</html>

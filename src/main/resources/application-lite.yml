@@ -1,0 +1,14 @@
+# 本地演示 / 压测用的轻量配置：不需要 MySQL，用量记录只保存在内存里。
+# 启动：mvn spring-boot:run -Dspring-boot.run.profiles=lite
+spring:
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration
+      - org.springframework.boot.autoconfigure.jdbc.DataSourceTransactionManagerAutoConfiguration
+  sql:
+    init:
+      mode: never
+
+gateway:
+  usage:
+    persist: false
