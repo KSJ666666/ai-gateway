@@ -9,7 +9,7 @@ import java.util.Map;
  * {"error":{"message":"...","type":"...","code":"...","param":null,"request_id":"..."}}
  * </pre>
  */
-public class GatewayException extends RuntimeException {
+public final class GatewayException extends RuntimeException {
 
     private final int status;
     private final String type;
