@@ -1,6 +1,7 @@
 package cn.ksj.gateway.auth;
 
 import cn.ksj.gateway.config.GatewayProperties;
+import cn.ksj.gateway.mapper.ApiKeyMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
@@ -9,14 +10,12 @@ import org.springframework.context.event.EventListener;
 import org.springframework.data.redis.core.Cursor;
 import org.springframework.data.redis.core.ScanOptions;
 import org.springframework.data.redis.core.StringRedisTemplate;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
-import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HexFormat;
@@ -44,30 +43,21 @@ public class ApiKeyStore {
 
     private static final Logger log = LoggerFactory.getLogger(ApiKeyStore.class);
 
-    private static final String UPSERT = """
-            INSERT INTO api_key (name, key_hash, qps, enabled, created_at)
-            VALUES (?, ?, ?, 1, NOW(3))
-            ON DUPLICATE KEY UPDATE key_hash = VALUES(key_hash), qps = VALUES(qps), enabled = 1
-            """;
-    private static final String UPDATE = "UPDATE api_key SET qps = ?, enabled = ? WHERE name = ?";
-    private static final String DELETE = "DELETE FROM api_key WHERE name = ?";
-    private static final String LOAD_ALL = "SELECT name, key_hash, qps, enabled, created_at FROM api_key ORDER BY name";
-
     private final StringRedisTemplate redis;
     private final String prefix;
     private final GatewayProperties properties;
-    private final ObjectProvider<JdbcTemplate> jdbcProvider;
+    private final ObjectProvider<ApiKeyMapper> mapperProvider;
     private final SecureRandom random = new SecureRandom();
 
-    public ApiKeyStore(StringRedisTemplate redis, GatewayProperties properties, ObjectProvider<JdbcTemplate> jdbcProvider) {
+    public ApiKeyStore(StringRedisTemplate redis, GatewayProperties properties, ObjectProvider<ApiKeyMapper> mapperProvider) {
         this.redis = redis;
         this.properties = properties;
         this.prefix = properties.getKeyPrefix() + ":apikey:";
-        this.jdbcProvider = jdbcProvider;
+        this.mapperProvider = mapperProvider;
     }
 
-    private JdbcTemplate jdbc() {
-        return jdbcProvider.getIfAvailable();
+    private ApiKeyMapper mapper() {
+        return mapperProvider.getIfAvailable();
     }
 
     /**
@@ -86,11 +76,9 @@ public class ApiKeyStore {
             count++;
         }
         log.info("seeded {} configured api key(s) into redis", count);
-        JdbcTemplate jdbc = jdbc();
-        if (jdbc != null) {
-            List<ApiKeyRecord> restored = jdbc.query(LOAD_ALL, (rs, i) -> fromRow(
-                    rs.getString("name"), rs.getString("key_hash"), rs.getDouble("qps"), rs.getInt("enabled") == 1,
-                    rs.getTimestamp("created_at").toInstant()));
+        ApiKeyMapper mapper = this.mapper();
+        if (mapper != null) {
+            List<ApiKeyRecord> restored = mapper.findAll();
             for (ApiKeyRecord record : restored) {
                 writeToRedis(record);
             }
@@ -103,9 +91,9 @@ public class ApiKeyStore {
         String digest = digest(rawKey);
         ApiKeyRecord record = new ApiKeyRecord(name, qps, digest, true, Instant.now());
         writeToRedis(record);
-        JdbcTemplate jdbc = jdbc();
-        if (jdbc != null) {
-            jdbc.update(UPSERT, name, digest, qps);
+        ApiKeyMapper mapper = this.mapper();
+        if (mapper != null) {
+            mapper.upsert(name, digest, qps);
         }
         return record;
     }
@@ -133,12 +121,9 @@ public class ApiKeyStore {
 
     /** 按名称查找。有 MySQL 走主键查询；没有则 SCAN Redis。 */
     public Optional<ApiKeyRecord> findByName(String name) {
-        JdbcTemplate jdbc = jdbc();
-        if (jdbc != null) {
-            List<ApiKeyRecord> rows = jdbc.query("SELECT name, key_hash, qps, enabled, created_at FROM api_key WHERE name = ?",
-                    (rs, i) -> fromRow(rs.getString("name"), rs.getString("key_hash"), rs.getDouble("qps"),
-                            rs.getInt("enabled") == 1, rs.getTimestamp("created_at").toInstant()), name);
-            return rows.stream().findFirst();
+        ApiKeyMapper mapper = mapper();
+        if (mapper != null) {
+            return Optional.ofNullable(mapper.findByName(name));
         }
         return scanByName(name);
     }
@@ -156,9 +141,9 @@ public class ApiKeyStore {
                 enabled == null ? before.enabled() : enabled,
                 before.createdAt());
         writeToRedis(updated);
-        JdbcTemplate jdbc = jdbc();
-        if (jdbc != null) {
-            jdbc.update(UPDATE, updated.qps(), updated.enabled() ? 1 : 0, name);
+        ApiKeyMapper mapper = mapper();
+        if (mapper != null) {
+            mapper.update(name, updated.qps(), updated.enabled());
         }
         return Optional.of(updated);
     }
@@ -170,21 +155,19 @@ public class ApiKeyStore {
             return false;
         }
         redis.delete(prefix + existing.get().digest());
-        JdbcTemplate jdbc = jdbc();
-        if (jdbc != null) {
-            jdbc.update(DELETE, name);
+        ApiKeyMapper mapper = mapper();
+        if (mapper != null) {
+            mapper.deleteByName(name);
         }
         return true;
     }
 
     /** 列出全部 Key（含已停用的），不含摘要，更不含明文。 */
     public List<ApiKeyRecord> list() {
-        JdbcTemplate jdbc = jdbc();
         List<ApiKeyRecord> result = new ArrayList<>();
-        if (jdbc != null) {
-            result.addAll(jdbc.query(LOAD_ALL, (rs, i) -> fromRow(
-                    rs.getString("name"), rs.getString("key_hash"), rs.getDouble("qps"), rs.getInt("enabled") == 1,
-                    rs.getTimestamp("created_at").toInstant())));
+        ApiKeyMapper mapper = mapper();
+        if (mapper != null) {
+            result.addAll(mapper.findAll());
         } else {
             // 不用 KEYS：它会阻塞 Redis 单线程遍历整个键空间，Key 一多就是一次全服卡顿
             try (Cursor<String> cursor = redis.scan(ScanOptions.scanOptions().match(prefix + "*").count(200).build())) {
@@ -235,10 +218,6 @@ public class ApiKeyStore {
                 digest,
                 "1".equals(String.valueOf(hash.get("enabled"))),
                 createdAt);
-    }
-
-    private static ApiKeyRecord fromRow(String name, String digest, double qps, boolean enabled, Instant createdAt) {
-        return new ApiKeyRecord(name, qps, digest, enabled, createdAt);
     }
 
     public static String digest(String rawKey) {
