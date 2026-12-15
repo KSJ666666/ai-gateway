@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.ksj.gateway.mapper.ApiKeyMapper">
+
+    <!-- ApiKeyRecord 没有无参构造器：用 constructor 映射按 canonical 构造器参数顺序逐列传入 -->
+    <resultMap id="apiKeyRecord" type="cn.ksj.gateway.auth.ApiKeyRecord">
+        <constructor>
+            <arg column="name" javaType="java.lang.String"/>
+            <arg column="qps" javaType="_double"/>
+            <arg column="digest" javaType="java.lang.String"/>
+            <arg column="enabled" javaType="_boolean"/>
+            <arg column="created_at" javaType="java.time.Instant"/>
+        </constructor>
+    </resultMap>
+
+    <sql id="columns">name, key_hash AS digest, qps, enabled, created_at</sql>
+
+    <insert id="upsert">
+        INSERT INTO api_key (name, key_hash, qps, enabled, created_at)
+        VALUES (#{name}, #{digest}, #{qps}, 1, NOW(3))
+        ON DUPLICATE KEY UPDATE key_hash = VALUES(key_hash), qps = VALUES(qps), enabled = 1
+    </insert>
+
+    <update id="update">
+        UPDATE api_key SET qps = #{qps}, enabled = #{enabled} WHERE name = #{name}
+    </update>
+
+    <delete id="deleteByName">
+        DELETE FROM api_key WHERE name = #{name}
+    </delete>
+
+    <select id="findAll" resultMap="apiKeyRecord">
+        SELECT <include refid="columns"/> FROM api_key ORDER BY name
+    </select>
+
+    <select id="findByName" resultMap="apiKeyRecord">
+        SELECT <include refid="columns"/> FROM api_key WHERE name = #{name}
+    </select>
+</mapper>

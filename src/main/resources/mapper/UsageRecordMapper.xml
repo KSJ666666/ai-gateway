@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.ksj.gateway.mapper.UsageRecordMapper">
+
+    <!-- 不分组的维度统一返回 NULL，保证每一行都有 13 列可绑定且语义与原实现一致（未分组维度为 null） -->
+    <sql id="dimColumns">
+        <choose><when test="groupBy.contains('day')">DATE(created_at)</when><otherwise>NULL</otherwise></choose> AS usage_day,
+        <choose><when test="groupBy.contains('key')">api_key_name</when><otherwise>NULL</otherwise></choose> AS api_key_name,
+        <choose><when test="groupBy.contains('model')">virtual_model</when><otherwise>NULL</otherwise></choose> AS virtual_model,
+        <choose><when test="groupBy.contains('provider')">provider</when><otherwise>NULL</otherwise></choose> AS provider,
+        <choose><when test="groupBy.contains('endpoint')">endpoint</when><otherwise>NULL</otherwise></choose> AS endpoint
+    </sql>
+
+    <sql id="filters">
+        WHERE created_at &gt;= #{from} AND created_at &lt; #{to}
+        <if test="apiKey != null">AND api_key_name = #{apiKey}</if>
+        <if test="model != null">AND virtual_model = #{model}</if>
+        <if test="provider != null">AND provider = #{provider}</if>
+        <if test="status != null">AND status = #{status}</if>
+    </sql>
+
+    <!-- 记录都有带参构造器：用 constructor 映射按参数顺序绑定列 -->
+    <resultMap id="usageAggregate" type="cn.ksj.gateway.usage.UsageAggregate">
+        <constructor>
+            <arg column="usage_day" javaType="java.time.LocalDate"/>
+            <arg column="api_key_name" javaType="java.lang.String"/>
+            <arg column="virtual_model" javaType="java.lang.String"/>
+            <arg column="provider" javaType="java.lang.String"/>
+            <arg column="endpoint" javaType="java.lang.String"/>
+            <arg column="requests" javaType="_long"/>
+            <arg column="success_requests" javaType="_long"/>
+            <arg column="cancelled_requests" javaType="_long"/>
+            <arg column="prompt_tokens" javaType="_long"/>
+            <arg column="completion_tokens" javaType="_long"/>
+            <arg column="total_tokens" javaType="_long"/>
+            <arg column="avg_first_token_ms" javaType="java.lang.Double"/>
+            <!-- P95 在 Java 里用最近秩法算，这里先占位为 NULL，由 MyBatisUsageStore 回填 -->
+            <arg column="p95_first_token_ms" javaType="java.lang.Double"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="firstTokenRow" type="cn.ksj.gateway.usage.FirstTokenRow">
+        <constructor>
+            <arg column="usage_day" javaType="java.time.LocalDate"/>
+            <arg column="api_key_name" javaType="java.lang.String"/>
+            <arg column="virtual_model" javaType="java.lang.String"/>
+            <arg column="provider" javaType="java.lang.String"/>
+            <arg column="endpoint" javaType="java.lang.String"/>
+            <arg column="first_token_ms" javaType="java.lang.Integer"/>
+        </constructor>
+    </resultMap>
+
+    <insert id="insertBatch">
+        INSERT INTO usage_record
+            (request_id, api_key_name, virtual_model, provider, upstream_model, endpoint, stream, status, http_status,
+             prompt_tokens, completion_tokens, total_tokens, usage_source, first_token_ms, duration_ms, error_code, created_at)
+        VALUES
+        <foreach collection="records" item="r" separator=",">
+            (#{r.requestId}, #{r.apiKeyName}, #{r.virtualModel}, #{r.provider}, #{r.upstreamModel}, #{r.endpoint},
+             #{r.stream}, #{r.status}, #{r.httpStatus}, #{r.promptTokens}, #{r.completionTokens}, #{r.totalTokens},
+             #{r.usageSource}, #{r.firstTokenMs,jdbcType=INTEGER}, #{r.durationMs}, #{r.errorCode,jdbcType=VARCHAR},
+             #{r.createdAt})
+        </foreach>
+    </insert>
+
+    <select id="aggregate" resultMap="usageAggregate">
+        SELECT
+            <include refid="dimColumns"/>,
+            COUNT(*) AS requests,
+            SUM(CASE WHEN status = 'success' THEN 1 ELSE 0 END) AS success_requests,
+            SUM(CASE WHEN status = 'cancelled' THEN 1 ELSE 0 END) AS cancelled_requests,
+            SUM(prompt_tokens) AS prompt_tokens,
+            SUM(completion_tokens) AS completion_tokens,
+            SUM(total_tokens) AS total_tokens,
+            AVG(first_token_ms) AS avg_first_token_ms,
+            NULL AS p95_first_token_ms
+        FROM usage_record
+        <include refid="filters"/>
+        <trim prefix="GROUP BY" suffixOverrides=",">
+            <if test="groupBy.contains('day')">DATE(created_at),</if>
+            <if test="groupBy.contains('key')">api_key_name,</if>
+            <if test="groupBy.contains('model')">virtual_model,</if>
+            <if test="groupBy.contains('provider')">provider,</if>
+            <if test="groupBy.contains('endpoint')">endpoint,</if>
+        </trim>
+        <trim prefix="ORDER BY" suffixOverrides=",">
+            <if test="groupBy.contains('day')">DATE(created_at),</if>
+            <if test="groupBy.contains('key')">api_key_name,</if>
+            <if test="groupBy.contains('model')">virtual_model,</if>
+            <if test="groupBy.contains('provider')">provider,</if>
+            <if test="groupBy.contains('endpoint')">endpoint,</if>
+        </trim>
+    </select>
+
+    <select id="countWithFirstToken" resultType="long">
+        SELECT COUNT(*) FROM usage_record
+        <include refid="filters"/>
+        AND first_token_ms IS NOT NULL
+    </select>
+
+    <select id="selectFirstTokens" resultMap="firstTokenRow">
+        SELECT DATE(created_at) AS usage_day, api_key_name, virtual_model, provider, endpoint, first_token_ms
+        FROM usage_record
+        <include refid="filters"/>
+        AND first_token_ms IS NOT NULL
+    </select>
+</mapper>
